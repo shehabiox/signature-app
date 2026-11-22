@@ -623,20 +623,27 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
 
   return (
     <section className="relative w-full h-[92vh] flex flex-col items-center justify-center overflow-hidden bg-black">
-      {/* Background Video with Instant Poster & Mobile Autoplay Handlers */}
-      <video
-        ref={videoRef}
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        poster="/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg"
-        className="absolute inset-0 w-full h-full object-cover z-0 opacity-80"
-      >
-        <source src="/hero-video.mov" type="video/quicktime" />
-        <source src="/hero-video.mov" type="video/mp4" />
-      </video>
+      {/* Background: Instant High-Res Image on Mobile for Zero Load Delay, Video on Desktop */}
+      <div className="absolute inset-0 z-0">
+        <img
+          src="/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg"
+          alt="Maison Signature Hero"
+          className="w-full h-full object-cover opacity-80 md:hidden"
+        />
+        <video
+          ref={videoRef}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          poster="/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg"
+          className="hidden md:block absolute inset-0 w-full h-full object-cover opacity-80"
+        >
+          <source src="/hero-video.mov" type="video/quicktime" />
+          <source src="/hero-video.mov" type="video/mp4" />
+        </video>
+      </div>
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-[#050505] z-1" />
 
       <motion.div
