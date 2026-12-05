@@ -2093,22 +2093,19 @@ const ContactModal = ({ isOpen, onClose }) => {
 const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
   const { formatPrice } = useCurrency();
   const [allProducts, setAllProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [activeBrandFilter, setActiveBrandFilter] = useState('ALL');
   const [visibleCount, setVisibleCount] = useState(16);
 
   useEffect(() => {
     if (!isOpen) return;
     async function fetchAll() {
-      setLoading(true);
       try {
-        const res = await fetch(`/products.json?v=${Date.now()}`);
+        const res = await fetch(`/products.json`);
         const all = await res.json();
         setAllProducts(all);
       } catch (e) {
         console.error('Failed to load all products', e);
-      } finally {
-        setLoading(false);
       }
     }
     fetchAll();
@@ -2208,8 +2205,8 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
                           <img
                             src={img}
                             alt={product.title}
-                            loading="lazy"
-                            fetchPriority="low"
+                            loading="eager"
+                            fetchPriority="high"
                             decoding="async"
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
@@ -2771,6 +2768,18 @@ export default function SignatureLanding() {
       .catch((err) => {
         console.log('Exchange rate API fallback active:', err);
       });
+
+    fetch('/products.json')
+      .then(res => res.json())
+      .then(all => {
+        if (all && Array.isArray(all)) {
+          all.forEach(p => {
+            const img = new Image();
+            img.src = p.images?.[0] || p.image;
+          });
+        }
+      })
+      .catch(e => console.log('Products preload error:', e));
   }, []);
 
   const convertPrice = (priceInLE) => {
