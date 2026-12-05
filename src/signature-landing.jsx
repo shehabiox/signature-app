@@ -612,6 +612,7 @@ const CartDrawer = ({ cartOpen, setCartOpen, cart, removeFromCart, updateQuantit
 // Hero Section
 const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
   const videoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -623,21 +624,29 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
 
   return (
     <section className="relative w-full h-[92vh] flex flex-col items-center justify-center overflow-hidden bg-black">
-      {/* Background Video playing instantly without poster flash */}
-      <video
-        ref={videoRef}
-        autoPlay
-        loop
-        muted
-        playsInline
-        webkit-playsinline="true"
-        x5-playsinline="true"
-        preload="auto"
-        className="absolute inset-0 w-full h-full object-cover z-0 opacity-80"
-      >
-        <source src="/hero-video.mov" type="video/quicktime" />
-        <source src="/hero-video.mov" type="video/mp4" />
-      </video>
+      {/* Instant Background Image Placeholder with Smooth Video Fade-In */}
+      <div className="absolute inset-0 z-0">
+        <img
+          src="/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg"
+          alt="Maison Signature Hero"
+          className={`w-full h-full object-cover transition-opacity duration-700 ${videoReady ? 'opacity-0' : 'opacity-80'}`}
+        />
+        <video
+          ref={videoRef}
+          autoPlay
+          loop
+          muted
+          playsInline
+          webkit-playsinline="true"
+          x5-playsinline="true"
+          preload="auto"
+          onCanPlay={() => setVideoReady(true)}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${videoReady ? 'opacity-80' : 'opacity-0'}`}
+        >
+          <source src="/hero-video.mov" type="video/quicktime" />
+          <source src="/hero-video.mov" type="video/mp4" />
+        </video>
+      </div>
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-[#050505] z-1" />
 
       <motion.div
