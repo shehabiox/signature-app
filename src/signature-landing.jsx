@@ -815,6 +815,7 @@ const ProductQuickView = ({ product, isOpen, onClose, addToCart }) => {
   const unitPrice = hasBox ? boxPriceVal : basePrice;
 
   const handleAddToCart = () => {
+    if (product.soldOut) return;
     addToCart({
       ...product,
       image: activeImage,
@@ -871,6 +872,13 @@ const ProductQuickView = ({ product, isOpen, onClose, addToCart }) => {
               }}
               className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-105"
             />
+            {product.soldOut && (
+              <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-30 pointer-events-none">
+                <span className="px-5 py-2.5 bg-black/80 border border-white/30 text-white font-semibold text-xs tracking-[0.25em] uppercase rounded-full shadow-2xl">
+                  Sold Out
+                </span>
+              </div>
+            )}
             <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3 py-1 rounded-full text-[10px] text-[#C5A880] uppercase tracking-widest border border-white/20 opacity-80 group-hover/img:opacity-100 transition flex items-center gap-1.5 z-20 pointer-events-none">
               <span>🔍 Click to Zoom</span>
             </div>
@@ -1020,9 +1028,12 @@ const ProductQuickView = ({ product, isOpen, onClose, addToCart }) => {
                 </div>
                 <button
                   onClick={handleAddToCart}
-                  className="flex-1 py-4 bg-[#C5A880] text-black font-semibold tracking-[0.2em] uppercase text-xs hover:bg-[#b3976f] transition shadow-xl rounded"
+                  disabled={product.soldOut}
+                  className={`flex-1 py-4 font-semibold tracking-[0.2em] uppercase text-xs transition shadow-xl rounded ${
+                    product.soldOut ? 'bg-white/20 text-white/50 cursor-not-allowed' : 'bg-[#C5A880] text-black hover:bg-[#b3976f]'
+                  }`}
                 >
-                  Add to Secure Cart — {formatPrice(unitPrice * quantity)}
+                  {product.soldOut ? 'Sold Out' : `Add to Secure Cart — ${formatPrice(unitPrice * quantity)}`}
                 </button>
               </div>
             </div>
@@ -1166,15 +1177,27 @@ const ProductItem = ({ product, addToCart, onQuickView, index }) => {
           </>
         )}
 
-        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6 z-10 pointer-events-none">
+        {product.soldOut && (
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-30 pointer-events-none">
+            <span className="px-4 py-2 bg-black/80 border border-white/30 text-white font-semibold text-xs tracking-[0.25em] uppercase rounded-full shadow-2xl">
+              Sold Out
+            </span>
+          </div>
+        )}
+
+        <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6 z-10 pointer-events-none">
           <button
             onClick={(e) => {
               e.stopPropagation();
+              if (product.soldOut) return;
               addToCart({ ...product, image: activeImage, title: activeColorName ? `${product.title} (${activeColorName})` : product.title });
             }}
-            className="w-full py-3 bg-white text-black text-xs font-semibold tracking-[0.2em] uppercase hover:bg-[#C5A880] transition-colors pointer-events-auto shadow-xl"
+            disabled={product.soldOut}
+            className={`w-full py-3 text-xs font-semibold tracking-[0.2em] uppercase transition-colors pointer-events-auto shadow-xl ${
+              product.soldOut ? 'bg-white/20 text-white/50 cursor-not-allowed' : 'bg-white text-black hover:bg-[#C5A880]'
+            }`}
           >
-            Add to Cart
+            {product.soldOut ? 'Sold Out' : 'Add to Cart'}
           </button>
         </div>
       </div>
