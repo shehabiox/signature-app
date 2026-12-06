@@ -1235,6 +1235,33 @@
     }
   },
   {
+    "id": "LV-005",
+    "variantId": "gid://shopify/ProductVariant/LV-005",
+    "title": "LOUIS VUITTON - Ecu Silk Tie (Black, Light Grey and White)",
+    "brand": "LOUIS VUITTON",
+    "price": "1400.00",
+    "boxPrice": "1600.00",
+    "originalPrice": "1800.00",
+    "currency": "LE",
+    "soldOut": true,
+    "image": "/products/LOUIS%20VUITTON/05-black-ecu-silk-tie/LOUIS%20VUITTON%20-%20Black%20ECU%20SILK%20TIE.jpg",
+    "images": [
+      "/products/LOUIS%20VUITTON/05-black-ecu-silk-tie/LOUIS%20VUITTON%20-%20Black%20ECU%20SILK%20TIE.jpg",
+      "/products/LOUIS%20VUITTON/05-black-ecu-silk-tie/LOUIS%20VUITTON%20-%20Black%20ECU%20SILK%20TIE%20(2).jpg"
+    ],
+    "material": "Silk",
+    "width": "8.0 CM",
+    "length": "147 CM",
+    "specifications": {
+      "Brand": "LOUIS VUITTON",
+      "Material": "Silk",
+      "Width": "8.0 CM",
+      "Length": "147 CM",
+      "Price Without Box": "1400.00 LE",
+      "Price Including Box": "1600.00 LE"
+    }
+  },
+  {
     "id": "FER-001",
     "variantId": "gid://shopify/ProductVariant/FER-001",
     "title": "Salvatore Ferragamo - Aqua Green small pattern Silk Tie",
@@ -1263,7 +1290,7 @@
   },
   {
     "id": "FER-002",
-    "variantId": "gid://shopify/ProductVariant/FER-002",
+    "valueId": "gid://shopify/ProductVariant/FER-002",
     "title": "Salvatore Ferragamo - Navy Blue With Big Gancini Silk Tie",
     "brand": "Salvatore Ferragamo",
     "price": "1600.00",
