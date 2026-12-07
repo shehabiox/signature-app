@@ -2939,13 +2939,29 @@ const AdminDashboard = ({ onClose }) => {
               onChange={(e) => setNewPrice(e.target.value)}
               className="bg-black/50 border border-white/10 rounded px-3 py-2.5 text-xs text-white"
             />
-            <input
-              type="text"
-              placeholder="Image URL (optional)"
-              value={newImage}
-              onChange={(e) => setNewImage(e.target.value)}
-              className="bg-black/50 border border-white/10 rounded px-3 py-2.5 text-xs text-white"
-            />
+            <div>
+              <label className="block text-[10px] text-white/50 mb-1 uppercase tracking-wider">Product Image</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => setNewImage(reader.result);
+                    reader.readAsDataURL(file);
+                  }
+                }}
+                className="bg-black/50 border border-white/10 rounded px-2 py-1.5 text-[10px] text-white/70 w-full file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-semibold file:bg-[#C5A880] file:text-black hover:file:bg-[#b3976f]"
+              />
+              <input
+                type="text"
+                placeholder="Or paste Image URL"
+                value={newImage.startsWith('data:') ? '' : newImage}
+                onChange={(e) => setNewImage(e.target.value)}
+                className="bg-black/50 border border-white/10 rounded px-3 py-1.5 text-xs text-white mt-1 w-full"
+              />
+            </div>
             <button type="submit" className="py-2.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded hover:bg-[#b3976f] transition">
               Add Product
             </button>
