@@ -224,6 +224,20 @@ const CartDrawer = ({ cartOpen, setCartOpen, cart, removeFromCart, updateQuantit
       return;
     }
 
+    const newOrder = {
+      id: 'ORD-' + Date.now(),
+      date: new Date().toLocaleString(),
+      customer: `${firstName} ${lastName}`,
+      phone: phone,
+      email: email || 'N/A',
+      address: `${address}${apartment ? `, ${apartment}` : ''}, ${governorate}`,
+      items: cart.map(i => `${i.title} (x${i.quantity})`),
+      total: grandTotalLE,
+      currency: 'LE'
+    };
+    const existingOrders = JSON.parse(localStorage.getItem('maison_orders_history') || '[]');
+    localStorage.setItem('maison_orders_history', JSON.stringify([newOrder, ...existingOrders]));
+
     // Send order details via WhatsApp to the owner (201130503073)
     const itemsList = cart.map(i => `- ${i.title} (x${i.quantity}) - ${formatPrice(i.price)}`).join('\n');
     const msg = encodeURIComponent(
@@ -2950,6 +2964,16 @@ const AdminDashboard = ({ onClose }) => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [toast, setToast] = useState('');
   const [editingProduct, setEditingProduct] = useState(null);
+  const [activeTab, setActiveTab] = useState('inventory'); // 'inventory' or 'sales'
+  const [orders, setOrders] = useState([]);
+  const totalVisits = parseInt(localStorage.getItem('maison_total_visits') || '1', 10);
+
+  useEffect(() => {
+    const savedOrders = JSON.parse(localStorage.getItem('maison_orders_history') || '[]');
+    setOrders(savedOrders);
+  }, []);
+
+  const totalRevenue = orders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
 
   // New product form state
   const [newBrand, setNewBrand] = useState('GUCCI');
@@ -3135,12 +3159,113 @@ const AdminDashboard = ({ onClose }) => {
         </div>
 
         {toast && (
-          <div className="mb-6 bg-[#C5A880] text-black text-xs font-semibold px-4 py-3 rounded tracking-wider text-center shadow-xl">
+          <div className="mb-6 bg-[#C5A880] text-black text-xs font-semibold px-6 py-3.5 rounded-xl tracking-wider text-center shadow-2xl">
             {toast}
           </div>
         )}
 
-        {/* Add Product Section */}
+        {/* Navigation Tabs */}
+        <div className="flex gap-4 mb-8 border-b border-white/10 pb-4">
+          <button
+            onClick={() => setActiveTab('inventory')}
+            className={`px-6 py-2.5 rounded-xl text-xs uppercase tracking-widest font-semibold transition ${
+              activeTab === 'inventory' ? 'bg-[#C5A880] text-black shadow-lg' : 'bg-white/5 text-white/70 hover:bg-white/10'
+            }`}
+          >
+            📦 Inventory Management ({products.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('sales')}
+            className={`px-6 py-2.5 rounded-xl text-xs uppercase tracking-widest font-semibold transition ${
+              activeTab === 'sales' ? 'bg-[#C5A880] text-black shadow-lg' : 'bg-white/5 text-white/70 hover:bg-white/10'
+            }`}
+          >
+            📊 Sales & Visitor Analytics ({orders.length} Orders)
+          </button>
+        </div>
+
+        {activeTab === 'sales' ? (
+          <div className="space-y-8">
+            {/* Sales Stats Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-[#C5A880] mb-1">Total Revenue</p>
+                  <h3 className="text-3xl font-light text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{totalRevenue.toFixed(2)} LE</h3>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-[#C5A880]/10 border border-[#C5A880]/30 flex items-center justify-center text-[#C5A880] text-lg">💰</div>
+              </div>
+              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-emerald-400 mb-1">Total Orders</p>
+                  <h3 className="text-3xl font-light text-emerald-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{orders.length} Orders</h3>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">📦</div>
+              </div>
+              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-blue-400 mb-1">Total Website Visits</p>
+                  <h3 className="text-3xl font-light text-blue-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{totalVisits} Visits</h3>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-lg">👁️</div>
+              </div>
+            </div>
+
+            {/* Orders History Table */}
+            <div className="bg-[#111] border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
+              <div className="p-6 border-b border-white/10">
+                <h3 className="text-xl font-light tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                  Customer Orders History ({orders.length})
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-white/10 bg-white/5 text-[#C5A880] uppercase tracking-wider text-[10px]">
+                      <th className="p-4">Order ID & Date</th>
+                      <th className="p-4">Customer</th>
+                      <th className="p-4">Phone & Address</th>
+                      <th className="p-4">Items Purchased</th>
+                      <th className="p-4 text-right">Total Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {orders.length === 0 ? (
+                      <tr><td colSpan="5" className="text-center py-16 text-white/50 tracking-widest">No customer orders recorded yet. Orders will appear here automatically when placed.</td></tr>
+                    ) : orders.map(order => (
+                      <tr key={order.id} className="hover:bg-white/[0.03] transition">
+                        <td className="p-4">
+                          <p className="text-white font-medium">{order.id}</p>
+                          <p className="text-[10px] text-white/40">{order.date}</p>
+                        </td>
+                        <td className="p-4">
+                          <p className="text-white font-medium">{order.customer}</p>
+                          <p className="text-[10px] text-white/40">{order.email}</p>
+                        </td>
+                        <td className="p-4">
+                          <p className="text-white">{order.phone}</p>
+                          <p className="text-[10px] text-white/60">{order.address}</p>
+                        </td>
+                        <td className="p-4">
+                          <ul className="space-y-1">
+                            {order.items.map((it, idx) => (
+                              <li key={idx} className="text-white/80 text-[11px]">• {it}</li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td className="p-4 text-right font-semibold text-[#C5A880] text-sm">
+                          {parseFloat(order.total).toFixed(2)} {order.currency}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Add Product Section */}
         <div className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 mb-12 shadow-xl">
           <h3 className="text-lg text-[#C5A880] uppercase tracking-wider mb-4 font-medium">Add New Tie Drop</h3>
           <form onSubmit={addProduct} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
@@ -3285,6 +3410,8 @@ const AdminDashboard = ({ onClose }) => {
             </table>
           </div>
         </div>
+        </>
+      )}
       </div>
       <AdminEditModal
         product={editingProduct}
@@ -3301,6 +3428,13 @@ export default function SignatureLanding() {
   const [isAdminRoute, setIsAdminRoute] = useState(window.location.hash === '#admin1' || window.location.pathname.includes('admin1'));
 
   useEffect(() => {
+    const visits = parseInt(localStorage.getItem('maison_total_visits') || '0', 10);
+    const sessionKey = sessionStorage.getItem('maison_visited');
+    if (!sessionKey) {
+      localStorage.setItem('maison_total_visits', (visits + 1).toString());
+      sessionStorage.setItem('maison_visited', 'true');
+    }
+
     const handleHashChange = () => {
       setIsAdminRoute(window.location.hash === '#admin1' || window.location.pathname.includes('admin1'));
     };
