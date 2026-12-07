@@ -3284,21 +3284,24 @@ const AdminDashboard = ({ onClose }) => {
                         </td>
                         <td className="p-4">
                           <div className="space-y-2">
-                            {order.items.map((it, idx) => (
-                              <div key={idx} className="flex items-center gap-2.5">
-                                {typeof it === 'object' && it.image ? (
-                                  <img src={it.image} alt={it.title} className="w-8 h-10 object-cover rounded border border-white/10 shrink-0" />
-                                ) : (
-                                  <div className="w-8 h-10 bg-white/10 rounded shrink-0 flex items-center justify-center text-[10px]">👔</div>
-                                )}
-                                <div>
-                                  <p className="text-white text-[11px] font-medium">{typeof it === 'object' ? it.title : it}</p>
-                                  {typeof it === 'object' && it.price && (
-                                    <p className="text-[10px] text-white/50">Qty: {it.quantity} • {it.price} LE</p>
-                                  )}
+                            {order.items.map((it, idx) => {
+                              const itemObj = typeof it === 'object' ? it : { title: it, quantity: 1, price: '', image: '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' };
+                              return (
+                                <div key={idx} className="flex items-center gap-2.5">
+                                  <img
+                                    src={itemObj.image || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg'}
+                                    alt={itemObj.title}
+                                    className="w-8 h-10 object-cover rounded border border-white/10 shrink-0"
+                                  />
+                                  <div>
+                                    <p className="text-white text-[11px] font-medium">{itemObj.title}</p>
+                                    {itemObj.price && (
+                                      <p className="text-[10px] text-white/50">Qty: {itemObj.quantity} • {itemObj.price} LE</p>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </td>
                         <td className="p-4 text-right font-semibold text-[#C5A880] text-sm">
