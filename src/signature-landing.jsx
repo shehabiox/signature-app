@@ -2745,6 +2745,9 @@ const AdminEditModal = ({ product, isOpen, onClose, onSave }) => {
   const [title, setTitle] = useState(product?.title || '');
   const [price, setPrice] = useState(product?.price || '');
   const [boxPrice, setBoxPrice] = useState(product?.boxPrice || '');
+  const [material, setMaterial] = useState(product?.material || '100% Pure Silk');
+  const [width, setWidth] = useState(product?.width || '7.5 CM');
+  const [length, setLength] = useState(product?.length || '147 CM');
   const [soldOut, setSoldOut] = useState(product?.soldOut || false);
   const [images, setImages] = useState(product?.images || [product?.image] || []);
 
@@ -2753,6 +2756,9 @@ const AdminEditModal = ({ product, isOpen, onClose, onSave }) => {
       setTitle(product.title || '');
       setPrice(product.price || '');
       setBoxPrice(product.boxPrice || '');
+      setMaterial(product.material || '100% Pure Silk');
+      setWidth(product.width || '7.5 CM');
+      setLength(product.length || '147 CM');
       setSoldOut(product.soldOut || false);
       setImages(product.images || [product.image] || []);
     }
@@ -2787,9 +2793,21 @@ const AdminEditModal = ({ product, isOpen, onClose, onSave }) => {
       title,
       price,
       boxPrice: boxPrice || (parseFloat(price) + 200).toFixed(2),
+      material,
+      width,
+      length,
       soldOut,
       image: images[0] || product.image,
-      images: images
+      images: images,
+      specifications: {
+        ...(product.specifications || {}),
+        "Brand": product.brand || 'MAISON SIGNATURE',
+        "Material": material,
+        "Width": width,
+        "Length": length,
+        "Price Without Box": `${price} LE`,
+        "Price Including Box": `${boxPrice || (parseFloat(price) + 200).toFixed(2)} LE`
+      }
     };
     onSave(updatedProduct);
     onClose();
@@ -2835,6 +2853,36 @@ const AdminEditModal = ({ product, isOpen, onClose, onSave }) => {
                 type="number"
                 value={boxPrice}
                 onChange={(e) => setBoxPrice(e.target.value)}
+                className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-white focus:outline-none focus:border-[#C5A880]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-white/60 uppercase tracking-widest mb-1.5">Material</label>
+              <input
+                type="text"
+                value={material}
+                onChange={(e) => setMaterial(e.target.value)}
+                className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-white focus:outline-none focus:border-[#C5A880]"
+              />
+            </div>
+            <div>
+              <label className="block text-white/60 uppercase tracking-widest mb-1.5">Width</label>
+              <input
+                type="text"
+                value={width}
+                onChange={(e) => setWidth(e.target.value)}
+                className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-white focus:outline-none focus:border-[#C5A880]"
+              />
+            </div>
+            <div>
+              <label className="block text-white/60 uppercase tracking-widest mb-1.5">Length</label>
+              <input
+                type="text"
+                value={length}
+                onChange={(e) => setLength(e.target.value)}
                 className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-white focus:outline-none focus:border-[#C5A880]"
               />
             </div>
@@ -2898,6 +2946,8 @@ const AdminDashboard = ({ onClose }) => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedBrandFilter, setSelectedBrandFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [toast, setToast] = useState('');
   const [editingProduct, setEditingProduct] = useState(null);
 
