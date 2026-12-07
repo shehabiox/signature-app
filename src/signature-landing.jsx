@@ -1241,8 +1241,8 @@ const ShopByCollection = ({ selectedBrand, addToCart, onQuickView }) => {
       }
 
       try {
-        const res = await fetch(`/products.json?v=${Date.now()}`);
-        const allProducts = await res.json();
+        const saved = localStorage.getItem('maison_custom_products');
+        const allProducts = saved ? JSON.parse(saved) : await (await fetch(`/products.json?v=${Date.now()}`)).json();
 
         let brandKey = selectedBrand.name;
         if (brandKey === 'FERRAGAMO') brandKey = 'Salvatore Ferragamo';
@@ -2741,8 +2741,310 @@ const Footer = ({ onOpenPrivacy, onOpenTerms, onOpenCaseStudies }) => {
   );
 };
 
+const AdminDashboard = ({ onClose }) => {
+  const [isAuthenticated, setIsAuthenticated] = useState(sessionStorage.getItem('maison_admin') === 'true');
+  const [password, setPassword] = useState('');
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [toast, setToast] = useState('');
+
+  // New product form state
+  const [newBrand, setNewBrand] = useState('GUCCI');
+  const [newTitle, setNewTitle] = useState('');
+  const [newPrice, setNewPrice] = useState('');
+  const [newImage, setNewImage] = useState('');
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const saved = localStorage.getItem('maison_custom_products');
+        if (saved) {
+          setProducts(JSON.parse(saved));
+        } else {
+          const res = await fetch('/products.json');
+          const data = await res.json();
+          setProducts(data);
+          localStorage.setItem('maison_custom_products', JSON.stringify(data));
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
+
+  const saveProducts = (updated) => {
+    setProducts(updated);
+    localStorage.setItem('maison_custom_products', JSON.stringify(updated));
+    setToast('Changes saved successfully!');
+    setTimeout(() => setToast(''), 3000);
+  };
+
+  const toggleSoldOut = (id) => {
+    const updated = products.map(p => p.id === id ? { ...p, soldOut: !p.soldOut } : p);
+    saveProducts(updated);
+  };
+
+  const updatePrice = (id, newPriceVal) => {
+    const updated = products.map(p => p.id === id ? { ...p, price: newPriceVal, boxPrice: (parseFloat(newPriceVal) + 200).toFixed(2), originalPrice: (parseFloat(newPriceVal) + 400).toFixed(2) } : p);
+    saveProducts(updated);
+  };
+
+  const deleteProduct = (id) => {
+    if (confirm('Are you sure you want to remove this product?')) {
+      const updated = products.filter(p => p.id !== id);
+      saveProducts(updated);
+    }
+  };
+
+  const addProduct = (e) => {
+    e.preventDefault();
+    if (!newTitle || !newPrice) {
+      alert('Please fill in title and price.');
+      return;
+    }
+    const item = {
+      id: 'CUSTOM-' + Date.now(),
+      variantId: 'gid://shopify/ProductVariant/' + Date.now(),
+      title: newTitle,
+      brand: newBrand,
+      price: newPrice,
+      boxPrice: (parseFloat(newPrice) + 200).toFixed(2),
+      originalPrice: (parseFloat(newPrice) + 400).toFixed(2),
+      currency: 'LE',
+      image: newImage || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg',
+      images: [newImage || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg'],
+      material: '100% Pure Silk',
+      width: '7.5 CM',
+      length: '147 CM',
+      soldOut: false
+    };
+    saveProducts([item, ...products]);
+    setNewTitle('');
+    setNewPrice('');
+    setNewImage('');
+  };
+
+  const downloadJson = () => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(products, null, 2));
+    const dlAnchor = document.createElement('a');
+    dlAnchor.setAttribute("href", dataStr);
+    dlAnchor.setAttribute("download", "products.json");
+    document.body.appendChild(dlAnchor);
+    dlAnchor.click();
+    dlAnchor.remove();
+    alert('Downloaded products.json! Replace public/products.json in your project with this file and push to GitHub.');
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#050505] text-white flex items-center justify-center p-6">
+        <div className="bg-[#111] border border-[#C5A880]/40 rounded-2xl max-w-md w-full p-8 shadow-2xl text-center">
+          <p className="text-[10px] uppercase tracking-[0.4em] text-[#C5A880] mb-2 font-medium">MAISON SECURE ACCESS</p>
+          <h2 className="text-3xl font-light mb-6" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Admin Control Panel</h2>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            if (password === 'Maison2026!') {
+              sessionStorage.setItem('maison_admin', 'true');
+              setIsAuthenticated(true);
+            } else {
+              alert('Incorrect Admin Password. (Default: Maison2026!)');
+            }
+          }} className="space-y-4">
+            <input
+              type="password"
+              placeholder="Enter Admin Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-white/5 border border-white/10 rounded px-4 py-3 text-xs text-white focus:outline-none focus:border-[#C5A880] text-center"
+            />
+            <button type="submit" className="w-full py-3.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded hover:bg-[#b3976f] transition">
+              Access Dashboard
+            </button>
+            <p className="text-[10px] text-white/40 mt-2">Default Password: <span className="text-[#C5A880]">Maison2026!</span></p>
+            <button type="button" onClick={() => { window.location.hash = ''; onClose(); }} className="text-xs text-white/60 hover:text-white underline mt-4 block mx-auto">
+              Return to Storefront
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white p-6 md:p-12">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10 pb-6 border-b border-white/10">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.4em] text-[#C5A880] mb-1 font-medium">ADMINISTRATION SUITE</p>
+            <h1 className="text-3xl md:text-4xl font-light" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Maison Control Panel</h1>
+          </div>
+          <div className="flex gap-4 items-center flex-wrap">
+            <button
+              onClick={downloadJson}
+              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-widest uppercase rounded transition shadow-lg flex items-center gap-2"
+            >
+              <span>📥 Download products.json</span>
+            </button>
+            <button
+              onClick={() => {
+                sessionStorage.removeItem('maison_admin');
+                window.location.hash = '';
+                setIsAuthenticated(false);
+              }}
+              className="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-widest uppercase rounded transition"
+            >
+              Logout
+            </button>
+            <button
+              onClick={() => { window.location.hash = ''; onClose(); }}
+              className="px-5 py-2.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded transition"
+            >
+              View Storefront
+            </button>
+          </div>
+        </div>
+
+        {toast && (
+          <div className="mb-6 bg-[#C5A880] text-black text-xs font-semibold px-4 py-3 rounded tracking-wider text-center shadow-xl">
+            {toast}
+          </div>
+        )}
+
+        {/* Add Product Section */}
+        <div className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 mb-12 shadow-xl">
+          <h3 className="text-lg text-[#C5A880] uppercase tracking-wider mb-4 font-medium">Add New Tie Drop</h3>
+          <form onSubmit={addProduct} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+            <select
+              value={newBrand}
+              onChange={(e) => setNewBrand(e.target.value)}
+              className="bg-black/50 border border-white/10 rounded px-3 py-2.5 text-xs text-white"
+            >
+              {BRANDS.map(b => <option key={b.name} value={b.name}>{b.name}</option>)}
+            </select>
+            <input
+              type="text"
+              placeholder="Product Title"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="bg-black/50 border border-white/10 rounded px-3 py-2.5 text-xs text-white"
+            />
+            <input
+              type="number"
+              placeholder="Price in LE (e.g. 1500)"
+              value={newPrice}
+              onChange={(e) => setNewPrice(e.target.value)}
+              className="bg-black/50 border border-white/10 rounded px-3 py-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              placeholder="Image URL (optional)"
+              value={newImage}
+              onChange={(e) => setNewImage(e.target.value)}
+              className="bg-black/50 border border-white/10 rounded px-3 py-2.5 text-xs text-white"
+            />
+            <button type="submit" className="py-2.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded hover:bg-[#b3976f] transition">
+              Add Product
+            </button>
+          </form>
+        </div>
+
+        {/* Products Table */}
+        <div className="bg-[#111] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+          <div className="p-6 border-b border-white/10 flex justify-between items-center flex-wrap gap-4">
+            <h3 className="text-lg font-light tracking-wide">Catalog Inventory ({products.length} Products)</h3>
+            <input
+              type="text"
+              placeholder="Search products..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-black/50 border border-white/10 rounded px-4 py-2 text-xs text-white w-64"
+            />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-white/10 bg-white/5 text-[#C5A880] uppercase tracking-wider text-[10px]">
+                  <th className="p-4">Image</th>
+                  <th className="p-4">Title & Brand</th>
+                  <th className="p-4">Price (LE)</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {loading ? (
+                  <tr><td colSpan="5" className="text-center py-10 text-white/50">Loading catalog...</td></tr>
+                ) : products.filter(p => p.title.toLowerCase().includes(searchTerm.toLowerCase())).map(product => (
+                  <tr key={product.id} className="hover:bg-white/5 transition">
+                    <td className="p-4 w-16">
+                      <img src={product.image} alt={product.title} className="w-12 h-14 object-cover rounded border border-white/10" />
+                    </td>
+                    <td className="p-4">
+                      <p className="text-[10px] text-[#C5A880] uppercase tracking-widest">{product.brand}</p>
+                      <p className="text-white font-medium">{product.title}</p>
+                      <p className="text-[10px] text-white/40">ID: {product.id}</p>
+                    </td>
+                    <td className="p-4">
+                      <input
+                        type="text"
+                        defaultValue={product.price}
+                        onBlur={(e) => updatePrice(product.id, e.target.value)}
+                        className="bg-black/50 border border-white/10 rounded px-2.5 py-1.5 text-xs text-white w-24"
+                      />
+                    </td>
+                    <td className="p-4">
+                      <button
+                        onClick={() => toggleSoldOut(product.id)}
+                        className={`px-3 py-1.5 rounded-full text-[10px] uppercase font-semibold tracking-wider transition ${
+                          product.soldOut ? 'bg-red-500/20 text-red-400 border border-red-500/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                        }`}
+                      >
+                        {product.soldOut ? 'Sold Out' : 'In Stock'}
+                      </button>
+                    </td>
+                    <td className="p-4 text-right">
+                      <button
+                        onClick={() => deleteProduct(product.id)}
+                        className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded text-xs transition"
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Main App Component
 export default function SignatureLanding() {
+  const [isAdminRoute, setIsAdminRoute] = useState(window.location.hash === '#admin1' || window.location.pathname.includes('admin1'));
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setIsAdminRoute(window.location.hash === '#admin1' || window.location.pathname.includes('admin1'));
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handleHashChange);
+    };
+  }, []);
+
+  if (isAdminRoute) {
+    return <AdminDashboard onClose={() => { window.location.hash = ''; setIsAdminRoute(false); }} />;
+  }
+
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
