@@ -2753,7 +2753,7 @@ const AdminDashboard = ({ onClose }) => {
   const [newBrand, setNewBrand] = useState('GUCCI');
   const [newTitle, setNewTitle] = useState('');
   const [newPrice, setNewPrice] = useState('');
-  const [newImage, setNewImage] = useState('');
+  const [newImages, setNewImages] = useState([]);
 
   useEffect(() => {
     async function load() {
@@ -2793,6 +2793,22 @@ const AdminDashboard = ({ onClose }) => {
     saveProducts(updated);
   };
 
+  const updateTitle = (id, newTitleVal) => {
+    const updated = products.map(p => p.id === id ? { ...p, title: newTitleVal } : p);
+    saveProducts(updated);
+  };
+
+  const updateProductImage = (id, file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = reader.result;
+      const updated = products.map(p => p.id === id ? { ...p, image: res, images: [res, ...(p.images || [res])] } : p);
+      saveProducts(updated);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const deleteProduct = (id) => {
     if (confirm('Are you sure you want to remove this product?')) {
       const updated = products.filter(p => p.id !== id);
@@ -2806,6 +2822,9 @@ const AdminDashboard = ({ onClose }) => {
       alert('Please fill in title and price.');
       return;
     }
+    const primaryImg = newImages.length > 0 ? newImages[0] : '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg';
+    const allImgs = newImages.length > 0 ? newImages : [primaryImg];
+
     const item = {
       id: 'CUSTOM-' + Date.now(),
       variantId: 'gid://shopify/ProductVariant/' + Date.now(),
@@ -2815,8 +2834,8 @@ const AdminDashboard = ({ onClose }) => {
       boxPrice: (parseFloat(newPrice) + 200).toFixed(2),
       originalPrice: (parseFloat(newPrice) + 400).toFixed(2),
       currency: 'LE',
-      image: newImage || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg',
-      images: [newImage || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg'],
+      image: primaryImg,
+      images: allImgs,
       material: '100% Pure Silk',
       width: '7.5 CM',
       length: '147 CM',
@@ -2825,7 +2844,7 @@ const AdminDashboard = ({ onClose }) => {
     saveProducts([item, ...products]);
     setNewTitle('');
     setNewPrice('');
-    setNewImage('');
+    setNewImages([]);
   };
 
   const downloadJson = () => {
@@ -2940,27 +2959,30 @@ const AdminDashboard = ({ onClose }) => {
               className="bg-black/50 border border-white/10 rounded px-3 py-2.5 text-xs text-white"
             />
             <div>
-              <label className="block text-[10px] text-white/50 mb-1 uppercase tracking-wider">Product Image</label>
+              <label className="block text-[10px] text-white/50 mb-1 uppercase tracking-wider">Product Images (Multiple)</label>
               <input
                 type="file"
+                multiple
                 accept="image/*"
                 onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => setNewImage(reader.result);
-                    reader.readAsDataURL(file);
+                  const files = Array.from(e.target.files);
+                  if (files.length > 0) {
+                    Promise.all(files.map(file => {
+                      return new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.readAsDataURL(file);
+                      });
+                    })).then(results => {
+                      setNewImages(prev => [...prev, ...results]);
+                    });
                   }
                 }}
                 className="bg-black/50 border border-white/10 rounded px-2 py-1.5 text-[10px] text-white/70 w-full file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-semibold file:bg-[#C5A880] file:text-black hover:file:bg-[#b3976f]"
               />
-              <input
-                type="text"
-                placeholder="Or paste Image URL"
-                value={newImage.startsWith('data:') ? '' : newImage}
-                onChange={(e) => setNewImage(e.target.value)}
-                className="bg-black/50 border border-white/10 rounded px-3 py-1.5 text-xs text-white mt-1 w-full"
-              />
+              {newImages.length > 0 && (
+                <p className="text-[10px] text-[#C5A880] mt-1 font-medium">✓ {newImages.length} images attached</p>
+              )}
             </div>
             <button type="submit" className="py-2.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded hover:bg-[#b3976f] transition">
               Add Product
@@ -2996,12 +3018,26 @@ const AdminDashboard = ({ onClose }) => {
                   <tr><td colSpan="5" className="text-center py-10 text-white/50">Loading catalog...</td></tr>
                 ) : products.filter(p => p.title.toLowerCase().includes(searchTerm.toLowerCase())).map(product => (
                   <tr key={product.id} className="hover:bg-white/5 transition">
-                    <td className="p-4 w-16">
-                      <img src={product.image} alt={product.title} className="w-12 h-14 object-cover rounded border border-white/10" />
+                    <td className="p-4 w-24">
+                      <img src={product.image} alt={product.title} className="w-12 h-14 object-cover rounded border border-white/10 mb-1" />
+                      <label className="text-[9px] text-[#C5A880] underline cursor-pointer block">
+                        Change Image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => updateProductImage(product.id, e.target.files[0])}
+                          className="hidden"
+                        />
+                      </label>
                     </td>
                     <td className="p-4">
                       <p className="text-[10px] text-[#C5A880] uppercase tracking-widest">{product.brand}</p>
-                      <p className="text-white font-medium">{product.title}</p>
+                      <input
+                        type="text"
+                        defaultValue={product.title}
+                        onBlur={(e) => updateTitle(product.id, e.target.value)}
+                        className="bg-black/50 border border-white/10 rounded px-2.5 py-1.5 text-xs text-white w-full mt-1 mb-0.5"
+                      />
                       <p className="text-[10px] text-white/40">ID: {product.id}</p>
                     </td>
                     <td className="p-4">
