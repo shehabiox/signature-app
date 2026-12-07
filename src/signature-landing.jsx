@@ -2741,6 +2741,157 @@ const Footer = ({ onOpenPrivacy, onOpenTerms, onOpenCaseStudies }) => {
   );
 };
 
+const AdminEditModal = ({ product, isOpen, onClose, onSave }) => {
+  const [title, setTitle] = useState(product?.title || '');
+  const [price, setPrice] = useState(product?.price || '');
+  const [boxPrice, setBoxPrice] = useState(product?.boxPrice || '');
+  const [soldOut, setSoldOut] = useState(product?.soldOut || false);
+  const [images, setImages] = useState(product?.images || [product?.image] || []);
+
+  useEffect(() => {
+    if (product) {
+      setTitle(product.title || '');
+      setPrice(product.price || '');
+      setBoxPrice(product.boxPrice || '');
+      setSoldOut(product.soldOut || false);
+      setImages(product.images || [product.image] || []);
+    }
+  }, [product]);
+
+  if (!isOpen || !product) return null;
+
+  const handleAddImage = (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length > 0) {
+      Promise.all(files.map(file => {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+      })).then(results => {
+        setImages(prev => [...prev, ...results]);
+      });
+    }
+  };
+
+  const removeImage = (index) => {
+    const updated = images.filter((_, i) => i !== index);
+    setImages(updated.length > 0 ? updated : [product.image]);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const updatedProduct = {
+      ...product,
+      title,
+      price,
+      boxPrice: boxPrice || (parseFloat(price) + 200).toFixed(2),
+      soldOut,
+      image: images[0] || product.image,
+      images: images
+    };
+    onSave(updatedProduct);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-[#111111] border border-[#C5A880]/40 rounded-2xl max-w-2xl w-full p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto text-left">
+        <button onClick={onClose} className="absolute top-4 right-4 text-white/60 hover:text-white p-2 bg-black/40 rounded-full">
+          <X size={20} />
+        </button>
+        <p className="text-[10px] uppercase tracking-[0.4em] text-[#C5A880] mb-1 font-medium">PRODUCT MANAGEMENT</p>
+        <h2 className="text-2xl text-white font-light mb-6" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+          Edit Details: {product.title}
+        </h2>
+
+        <form onSubmit={handleSubmit} className="space-y-6 text-xs">
+          <div>
+            <label className="block text-white/60 uppercase tracking-widest mb-1.5">Product Title</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-white focus:outline-none focus:border-[#C5A880]"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-white/60 uppercase tracking-widest mb-1.5">Price Without Box (LE)</label>
+              <input
+                type="number"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-white focus:outline-none focus:border-[#C5A880]"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-white/60 uppercase tracking-widest mb-1.5">Price With Box (LE)</label>
+              <input
+                type="number"
+                value={boxPrice}
+                onChange={(e) => setBoxPrice(e.target.value)}
+                className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-white focus:outline-none focus:border-[#C5A880]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-white/60 uppercase tracking-widest mb-2">Availability Status</label>
+            <button
+              type="button"
+              onClick={() => setSoldOut(!soldOut)}
+              className={`px-6 py-2.5 rounded-full text-xs uppercase font-semibold tracking-wider transition ${
+                soldOut ? 'bg-red-500/20 text-red-400 border border-red-500/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+              }`}
+            >
+              {soldOut ? 'Currently Sold Out' : 'Currently In Stock'}
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-white/60 uppercase tracking-widest mb-2">Product Images Gallery ({images.length})</label>
+            <div className="grid grid-cols-4 gap-3 mb-4">
+              {images.map((img, idx) => (
+                <div key={idx} className="relative aspect-[3/4] rounded-lg overflow-hidden border border-white/20 bg-black group">
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(idx)}
+                    className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] opacity-90 hover:opacity-100"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={handleAddImage}
+              className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white/70 w-full file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-[#C5A880] file:text-black hover:file:bg-[#b3976f]"
+            />
+          </div>
+
+          <div className="flex gap-4 pt-4 border-t border-white/10">
+            <button type="submit" className="flex-1 py-3.5 bg-[#C5A880] text-black font-semibold tracking-[0.2em] uppercase rounded hover:bg-[#b3976f] transition">
+              Save Changes
+            </button>
+            <button type="button" onClick={onClose} className="px-6 py-3.5 bg-white/10 text-white font-semibold tracking-widest uppercase rounded hover:bg-white/20 transition">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 const AdminDashboard = ({ onClose }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(sessionStorage.getItem('maison_admin') === 'true');
   const [password, setPassword] = useState('');
@@ -2748,6 +2899,7 @@ const AdminDashboard = ({ onClose }) => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [toast, setToast] = useState('');
+  const [editingProduct, setEditingProduct] = useState(null);
 
   // New product form state
   const [newBrand, setNewBrand] = useState('GUCCI');
@@ -2814,6 +2966,11 @@ const AdminDashboard = ({ onClose }) => {
       const updated = products.filter(p => p.id !== id);
       saveProducts(updated);
     }
+  };
+
+  const updateProductDetails = (updatedProd) => {
+    const updated = products.map(p => p.id === updatedProd.id ? updatedProd : p);
+    saveProducts(updated);
   };
 
   const addProduct = (e) => {
@@ -3058,7 +3215,13 @@ const AdminDashboard = ({ onClose }) => {
                         {product.soldOut ? 'Sold Out' : 'In Stock'}
                       </button>
                     </td>
-                    <td className="p-4 text-right">
+                    <td className="p-4 text-right flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => setEditingProduct(product)}
+                        className="px-3 py-1.5 bg-[#C5A880]/20 hover:bg-[#C5A880]/30 text-[#C5A880] rounded text-xs transition"
+                      >
+                        Edit Details
+                      </button>
                       <button
                         onClick={() => deleteProduct(product.id)}
                         className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded text-xs transition"
@@ -3073,6 +3236,12 @@ const AdminDashboard = ({ onClose }) => {
           </div>
         </div>
       </div>
+      <AdminEditModal
+        product={editingProduct}
+        isOpen={Boolean(editingProduct)}
+        onClose={() => setEditingProduct(null)}
+        onSave={updateProductDetails}
+      />
     </div>
   );
 };
