@@ -3047,6 +3047,25 @@ const AdminDashboard = ({ onClose }) => {
     saveProducts(updated);
   };
 
+  const addTestOrder = () => {
+    const testOrder = {
+      id: 'ORD-' + Date.now(),
+      date: new Date().toLocaleString(),
+      customer: 'HE Sheikh Mohamed',
+      phone: '+20 10 00000000',
+      email: 'sheikh@maison.com',
+      address: 'Nile Corniche, Zamalek, Cairo',
+      items: ['GUCCI - GG Silk Jacquard Tie (x1)', 'HERMÈS - H Scintillant Silk Tie (x1)'],
+      total: 3200.00,
+      currency: 'LE'
+    };
+    const updated = [testOrder, ...orders];
+    setOrders(updated);
+    localStorage.setItem('maison_orders_history', JSON.stringify(updated));
+    setToast('Test order added successfully!');
+    setTimeout(() => setToast(''), 3000);
+  };
+
   const addProduct = (e) => {
     e.preventDefault();
     if (!newTitle || !newPrice) {
@@ -3213,10 +3232,19 @@ const AdminDashboard = ({ onClose }) => {
 
             {/* Orders History Table */}
             <div className="bg-[#111] border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
-              <div className="p-6 border-b border-white/10">
-                <h3 className="text-xl font-light tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                  Customer Orders History ({orders.length})
-                </h3>
+              <div className="p-6 border-b border-white/10 flex justify-between items-center flex-wrap gap-4">
+                <div>
+                  <h3 className="text-xl font-light tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                    Customer Orders History ({orders.length})
+                  </h3>
+                  <p className="text-[11px] text-white/50 mt-0.5">Orders placed by customers on your store.</p>
+                </div>
+                <button
+                  onClick={addTestOrder}
+                  className="px-5 py-2.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded-xl hover:bg-[#b3976f] transition shadow-lg"
+                >
+                  + Add Test Order
+                </button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
