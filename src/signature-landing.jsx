@@ -231,7 +231,12 @@ const CartDrawer = ({ cartOpen, setCartOpen, cart, removeFromCart, updateQuantit
       phone: phone,
       email: email || 'N/A',
       address: `${address}${apartment ? `, ${apartment}` : ''}, ${governorate}`,
-      items: cart.map(i => `${i.title} (x${i.quantity})`),
+      items: cart.map(i => ({
+        title: i.title,
+        quantity: i.quantity,
+        price: i.price,
+        image: i.image
+      })),
       total: grandTotalLE,
       currency: 'LE'
     };
@@ -3055,8 +3060,11 @@ const AdminDashboard = ({ onClose }) => {
       phone: '+20 10 00000000',
       email: 'sheikh@maison.com',
       address: 'Nile Corniche, Zamalek, Cairo',
-      items: ['GUCCI - GG Silk Jacquard Tie (x1)', 'HERMÈS - H Scintillant Silk Tie (x1)'],
-      total: 3200.00,
+      items: [
+        { title: 'GUCCI - GG Silk Jacquard Tie', quantity: 1, price: '1400.00', image: '/products/GUCCI/01-navy-green-gg-silk-jacquard-tie/GUCCI%20-%20Navy%20and%20Green%20GG%20SILKJACQUARD%20TIE.jpg' },
+        { title: 'HERMÈS - H Scintillant Silk Tie (Red)', quantity: 1, price: '1600.00', image: '/products/HERMES/06-red-h-scintillant-silk-tie/Hermes%20-%20Red%20H%20scintillant%20silk%20tie.jpg' }
+      ],
+      total: 3000.00,
       currency: 'LE'
     };
     const updated = [testOrder, ...orders];
@@ -3275,11 +3283,23 @@ const AdminDashboard = ({ onClose }) => {
                           <p className="text-[10px] text-white/60">{order.address}</p>
                         </td>
                         <td className="p-4">
-                          <ul className="space-y-1">
+                          <div className="space-y-2">
                             {order.items.map((it, idx) => (
-                              <li key={idx} className="text-white/80 text-[11px]">• {it}</li>
+                              <div key={idx} className="flex items-center gap-2.5">
+                                {typeof it === 'object' && it.image ? (
+                                  <img src={it.image} alt={it.title} className="w-8 h-10 object-cover rounded border border-white/10 shrink-0" />
+                                ) : (
+                                  <div className="w-8 h-10 bg-white/10 rounded shrink-0 flex items-center justify-center text-[10px]">👔</div>
+                                )}
+                                <div>
+                                  <p className="text-white text-[11px] font-medium">{typeof it === 'object' ? it.title : it}</p>
+                                  {typeof it === 'object' && it.price && (
+                                    <p className="text-[10px] text-white/50">Qty: {it.quantity} • {it.price} LE</p>
+                                  )}
+                                </div>
+                              </div>
                             ))}
-                          </ul>
+                          </div>
                         </td>
                         <td className="p-4 text-right font-semibold text-[#C5A880] text-sm">
                           {parseFloat(order.total).toFixed(2)} {order.currency}
