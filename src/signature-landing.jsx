@@ -2235,13 +2235,14 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
                         className="group bg-[#161616] border border-white/10 rounded-2xl p-4 cursor-pointer transition-all hover:border-[#C5A880] hover:-translate-y-1 shadow-lg flex flex-col justify-between"
                         style={{ transform: 'translate3d(0,0,0)', willChange: 'transform' }}
                       >
-                        <div className="aspect-[3/4] rounded-xl overflow-hidden mb-3 bg-[#111111] border border-white/10 relative">
+                        <div className="aspect-[3/4] rounded-xl overflow-hidden mb-3 bg-[#161616] animate-pulse border border-white/10 relative">
                           <img
                             src={img}
                             alt={product.title}
                             loading="eager"
                             fetchPriority="high"
                             decoding="async"
+                            onLoad={(e) => e.target.parentElement.classList.remove('animate-pulse')}
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         </div>
