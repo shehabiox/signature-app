@@ -643,7 +643,7 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
 
   return (
     <section className="relative w-full h-[92vh] flex flex-col items-center justify-center overflow-hidden bg-black">
-      {/* Background Video with instant poster frame */}
+      {/* Background Video starting directly */}
       <video
         ref={videoRef}
         autoPlay
@@ -654,7 +654,6 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         x5-playsinline="true"
         preload="auto"
         fetchPriority="high"
-        poster="/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg"
         className="absolute inset-0 w-full h-full object-cover z-0 opacity-80"
       >
         <source src="/hero-video.mp4" type="video/mp4" />
