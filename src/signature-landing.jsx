@@ -655,8 +655,8 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         preload="auto"
         className="absolute inset-0 w-full h-full object-cover z-0 opacity-90"
       >
-        <source src="/hero-video.mp4" type="video/mp4" />
         <source src="/hero-video.mov" type="video/quicktime" />
+        <source src="/hero-video.mp4" type="video/mp4" />
       </video>
       <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-[#050505] z-10 pointer-events-none" />
 
