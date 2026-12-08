@@ -653,13 +653,12 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         webkit-playsinline="true"
         x5-playsinline="true"
         preload="auto"
-        fetchPriority="high"
-        className="absolute inset-0 w-full h-full object-cover z-0 opacity-80"
+        className="absolute inset-0 w-full h-full object-cover z-0 opacity-90"
       >
         <source src="/hero-video.mp4" type="video/mp4" />
         <source src="/hero-video.mov" type="video/quicktime" />
       </video>
-      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-[#050505] z-1" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-[#050505] z-10 pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, y: 30 }}
