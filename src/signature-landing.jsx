@@ -653,11 +653,12 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         webkit-playsinline="true"
         x5-playsinline="true"
         preload="auto"
+        onError={(e) => console.error("Video error:", e)}
+        onLoadedData={() => console.log("Video loaded successfully")}
         className="absolute inset-0 w-full h-full object-cover z-0 opacity-90 will-change-transform"
         style={{ transform: 'translate3d(0,0,0)' }}
       >
         <source src="/hero-video.mp4" type="video/mp4" />
-        <source src="/hero-video.mov" type="video/quicktime" />
       </video>
       <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-[#050505] z-10 pointer-events-none" />
 
