@@ -631,13 +631,23 @@ const CartDrawer = ({ cartOpen, setCartOpen, cart, removeFromCart, updateQuantit
 // Hero Section
 const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
   const videoRef = useRef(null);
-  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.play().catch((err) => {
-        console.log('Mobile autoplay handled:', err);
-      });
+    const video = videoRef.current;
+    if (video) {
+      video.muted = true;
+      const playPromise = video.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          const handleUserInteraction = () => {
+            video.play();
+            window.removeEventListener('click', handleUserInteraction);
+            window.removeEventListener('touchstart', handleUserInteraction);
+          };
+          window.addEventListener('click', handleUserInteraction);
+          window.addEventListener('touchstart', handleUserInteraction);
+        });
+      }
     }
   }, []);
 
