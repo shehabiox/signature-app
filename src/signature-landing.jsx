@@ -660,8 +660,7 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         loop
         muted
         playsInline
-        webkit-playsinline="true"
-        x5-playsinline="true"
+        controls
         preload="auto"
         onError={(e) => console.error("Video error:", e)}
         onLoadedData={() => console.log("Video loaded successfully")}
