@@ -662,7 +662,7 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
   }, [customVideo]);
 
   return (
-    <section className="relative w-full h-[92vh] flex flex-col items-center justify-center overflow-hidden bg-black">
+    <section className="relative w-full h-[92vh] flex flex-col items-center justify-center overflow-hidden bg-black bg-[url('/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg')] bg-cover bg-center">
       {/* Background Video */}
       <video
         ref={videoRef}
