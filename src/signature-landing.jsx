@@ -3432,7 +3432,7 @@ const AdminDashboard = ({ onClose }) => {
               </p>
             </div>
           </div>
-        ) : (
+        ) : activeTab === 'inventory' ? (
           <div className="space-y-8">
             {/* Sales Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -3535,7 +3535,8 @@ const AdminDashboard = ({ onClose }) => {
               </div>
             </div>
           </div>
-        ) : (
+
+        ) : activeTab === 'inventory' ? (
           <>
             {/* Hero Video Management Section */}
             <div className="bg-[#111] border border-[#C5A880]/30 rounded-3xl p-6 md:p-10 mb-12 shadow-2xl relative overflow-hidden">
@@ -3720,7 +3721,7 @@ const AdminDashboard = ({ onClose }) => {
           </div>
         </div>
         </>
-      )}
+      ) : null}
       </div>
       <AdminEditModal
         product={editingProduct}
