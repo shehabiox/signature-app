@@ -631,6 +631,16 @@ const CartDrawer = ({ cartOpen, setCartOpen, cart, removeFromCart, updateQuantit
 // Hero Section
 const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
   const videoRef = useRef(null);
+  const [customVideo, setCustomVideo] = useState(() => localStorage.getItem('maison_hero_video') || '/hero-video.mp4');
+
+  useEffect(() => {
+    const handleStorage = () => {
+      const vid = localStorage.getItem('maison_hero_video');
+      if (vid) setCustomVideo(vid);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -649,13 +659,14 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         });
       }
     }
-  }, []);
+  }, [customVideo]);
 
   return (
     <section className="relative w-full h-[92vh] flex flex-col items-center justify-center overflow-hidden bg-black">
       {/* Background Video */}
       <video
         ref={videoRef}
+        key={customVideo}
         autoPlay
         loop
         muted
@@ -668,7 +679,7 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         className="absolute inset-0 w-full h-full object-cover z-0 opacity-90 will-change-transform"
         style={{ transform: 'translate3d(0,0,0)' }}
       >
-        <source src="/hero-video.mp4" type="video/mp4" />
+        <source src={customVideo} type="video/mp4" />
       </video>
       <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-[#050505] z-10 pointer-events-none" />
 
@@ -3329,6 +3340,43 @@ const AdminDashboard = ({ onClose }) => {
           </div>
         ) : (
           <>
+            {/* Hero Video Management Section */}
+            <div className="bg-[#111] border border-[#C5A880]/30 rounded-3xl p-6 md:p-10 mb-12 shadow-2xl relative overflow-hidden">
+              <h3 className="text-xl text-[#C5A880] uppercase tracking-widest mb-2 font-medium" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                🎥 Hero Background Video Management
+              </h3>
+              <p className="text-white/60 text-xs mb-4">Upload a new hero video directly from your device. It will update instantly across the website.</p>
+              <div className="flex flex-col sm:flex-row gap-4 items-center">
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        localStorage.setItem('maison_hero_video', reader.result);
+                        setToast('Hero video updated successfully!');
+                        setTimeout(() => setToast(''), 3000);
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  className="bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white/70 w-full sm:w-auto file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#C5A880] file:text-black hover:file:bg-[#b3976f]"
+                />
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('maison_hero_video');
+                    setToast('Reset to default hero video!');
+                    setTimeout(() => setToast(''), 3000);
+                  }}
+                  className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-widest uppercase rounded-xl transition"
+                >
+                  Reset to Default
+                </button>
+              </div>
+            </div>
+
             {/* Add Product Section */}
         <div className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 mb-12 shadow-xl">
           <h3 className="text-lg text-[#C5A880] uppercase tracking-wider mb-4 font-medium">Add New Tie Drop</h3>
