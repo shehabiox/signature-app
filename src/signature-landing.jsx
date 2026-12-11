@@ -3312,6 +3312,154 @@ const AdminDashboard = ({ onClose }) => {
             </div>
 
             {/* Orders History Table */}
+            <div className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
+              <h3 className="text-lg text-[#C5A880] uppercase tracking-wider mb-6 font-medium">Recent Customer Orders</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[10px] uppercase tracking-widest text-white/50">
+                      <th className="p-4">Date / ID</th>
+                      <th className="p-4">Customer</th>
+                      <th className="p-4">Phone / Address</th>
+                      <th className="p-4">Items Ordered</th>
+                      <th className="p-4 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 text-xs">
+                    {orders.length === 0 ? (
+                      <tr>
+                        <td colSpan="5" className="p-8 text-center text-white/40">No orders recorded yet.</td>
+                      </tr>
+                    ) : orders.map((order, index) => (
+                      <tr key={order.id || index} className="hover:bg-white/5 transition">
+                        <td className="p-4">
+                          <p className="text-white font-mono">{order.id}</p>
+                          <p className="text-[10px] text-white/40">{new Date(order.date).toLocaleString()}</p>
+                        </td>
+                        <td className="p-4">
+                          <p className="text-white font-medium">{order.customer}</p>
+                          <p className="text-[10px] text-white/40">{order.email}</p>
+                        </td>
+                        <td className="p-4">
+                          <p className="text-white">{order.phone}</p>
+                          <p className="text-[10px] text-white/60">{order.address}</p>
+                        </td>
+                        <td className="p-4">
+                          <div className="space-y-2">
+                            {order.items.map((it, idx) => {
+                              const itemObj = typeof it === 'object' ? it : { title: it, quantity: 1, price: '', image: '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' };
+                              return (
+                                <div key={idx} className="flex items-center gap-2.5">
+                                  <img
+                                    src={itemObj.image || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg'}
+                                    alt={itemObj.title}
+                                    className="w-8 h-10 object-cover rounded border border-white/10 shrink-0"
+                                  />
+                                  <div>
+                                    <p className="text-white text-[11px] font-medium">{itemObj.title}</p>
+                                    {itemObj.price && (
+                                      <p className="text-[10px] text-white/50">Qty: {itemObj.quantity} • {itemObj.price} LE</p>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </td>
+                        <td className="p-4 text-right font-semibold text-[#C5A880] text-sm">
+                          {parseFloat(order.total).toFixed(2)} {order.currency}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ) : activeTab === 'cloud' ? (
+          <div className="bg-[#111] border border-[#C5A880]/30 rounded-3xl p-6 md:p-10 mb-12 shadow-2xl space-y-6">
+            <div>
+              <h3 className="text-xl text-[#C5A880] uppercase tracking-widest mb-2 font-medium" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                ☁️ JSONBin.io Cloud Database Sync
+              </h3>
+              <p className="text-white/60 text-xs leading-relaxed">
+                Connect your JSONBin.io account to sync your product inventory, prices, sold-out statuses, and hero videos instantly across all phones and devices worldwide.
+              </p>
+            </div>
+
+            <form onSubmit={saveCloudSettings} className="space-y-4 max-w-xl">
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-[#C5A880] mb-2 font-medium">Bin ID</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 6b1c676375de94618d543fbb"
+                  value={binId}
+                  onChange={(e) => setBinId(e.target.value)}
+                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white focus:border-[#C5A880] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-[#C5A880] mb-2 font-medium">JSONBin Master Key (X-Master-Key)</label>
+                <input
+                  type="password"
+                  placeholder="e.g. $2a$10$..."
+                  value={masterKey}
+                  onChange={(e) => setMasterKey(e.target.value)}
+                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white focus:border-[#C5A880] outline-none"
+                />
+              </div>
+              <div className="flex gap-4 pt-2">
+                <button
+                  type="submit"
+                  className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-widest uppercase rounded-xl transition"
+                >
+                  Save Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={pushToCloud}
+                  disabled={syncing}
+                  className="px-8 py-3 bg-[#C5A880] hover:bg-[#b3976f] text-black font-semibold text-xs tracking-widest uppercase rounded-xl transition disabled:opacity-50 flex items-center gap-2 shadow-lg"
+                >
+                  {syncing ? 'Pushing to Cloud...' : '🚀 Push Changes to Cloud'}
+                </button>
+              </div>
+            </form>
+
+            <div className="pt-6 border-t border-white/10">
+              <p className="text-[11px] text-white/50">
+                💡 Current Bin ID: <span className="text-[#C5A880] font-mono">{binId || 'Not set'}</span>
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {/* Sales Stats Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-[#C5A880] mb-1">Total Revenue</p>
+                  <h3 className="text-3xl font-light text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{totalRevenue.toFixed(2)} LE</h3>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-[#C5A880]/10 border border-[#C5A880]/30 flex items-center justify-center text-[#C5A880] text-lg">💰</div>
+              </div>
+              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-emerald-400 mb-1">Total Orders</p>
+                  <h3 className="text-3xl font-light text-emerald-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{orders.length} Orders</h3>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">📦</div>
+              </div>
+              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-widest text-blue-400 mb-1">Total Website Visits</p>
+                  <h3 className="text-3xl font-light text-blue-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{totalVisits} Visits</h3>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-lg">👁️</div>
+              </div>
+            </div>
+
+            {/* Orders History Table */}
             <div className="bg-[#111] border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
               <div className="p-6 border-b border-white/10 flex justify-between items-center flex-wrap gap-4">
                 <div>
