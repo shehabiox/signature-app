@@ -3274,6 +3274,14 @@ const AdminDashboard = ({ onClose }) => {
           >
             📊 Sales & Visitor Analytics ({orders.length} Orders)
           </button>
+          <button
+            onClick={() => setActiveTab('cloud')}
+            className={`px-6 py-2.5 rounded-xl text-xs uppercase tracking-widest font-semibold transition ${
+              activeTab === 'cloud' ? 'bg-[#C5A880] text-black shadow-lg' : 'bg-white/5 text-white/70 hover:bg-white/10'
+            }`}
+          >
+            ☁️ Cloud Database Sync
+          </button>
         </div>
 
         {activeTab === 'sales' ? (
