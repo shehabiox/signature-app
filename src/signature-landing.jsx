@@ -2993,9 +2993,50 @@ const AdminDashboard = ({ onClose }) => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [toast, setToast] = useState('');
   const [editingProduct, setEditingProduct] = useState(null);
-  const [activeTab, setActiveTab] = useState('inventory'); // 'inventory' or 'sales'
+  const [activeTab, setActiveTab] = useState('inventory'); // 'inventory', 'sales', or 'cloud'
   const [orders, setOrders] = useState([]);
   const totalVisits = parseInt(localStorage.getItem('maison_total_visits') || '1', 10);
+  const [binId, setBinId] = useState(() => localStorage.getItem('maison_jsonbin_id') || '');
+  const [masterKey, setMasterKey] = useState(() => localStorage.getItem('maison_jsonbin_key') || '');
+  const [syncing, setSyncing] = useState(false);
+
+  const saveCloudSettings = (e) => {
+    e.preventDefault();
+    localStorage.setItem('maison_jsonbin_id', binId.trim());
+    localStorage.setItem('maison_jsonbin_key', masterKey.trim());
+    localStorage.setItem('maison_jsonbin_url', `https://api.jsonbin.io/v3/b/${binId.trim()}`);
+    setToast('Cloud sync settings saved successfully!');
+    setTimeout(() => setToast(''), 3000);
+  };
+
+  const pushToCloud = async () => {
+    if (!binId || !masterKey) {
+      alert('Please enter your JSONBin ID and Master Key first.');
+      return;
+    }
+    setSyncing(true);
+    try {
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${binId.trim()}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': masterKey.trim()
+        },
+        body: JSON.stringify(products)
+      });
+      if (res.ok) {
+        setToast('Successfully pushed all changes to cloud database! All devices worldwide will now see updates instantly.');
+      } else {
+        alert('Failed to push to cloud. Check your Bin ID and Master Key.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Cloud sync network error.');
+    } finally {
+      setSyncing(false);
+      setTimeout(() => setToast(''), 5000);
+    }
+  };
 
   useEffect(() => {
     const savedOrders = JSON.parse(localStorage.getItem('maison_orders_history') || '[]');
