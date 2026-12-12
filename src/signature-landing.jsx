@@ -2996,8 +2996,13 @@ const AdminDashboard = ({ onClose }) => {
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory', 'sales', or 'cloud'
   const [orders, setOrders] = useState([]);
   const totalVisits = parseInt(localStorage.getItem('maison_total_visits') || '1', 10);
-  const GITHUB_TOKEN = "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";
+  const [githubToken, setGithubToken] = useState(() => localStorage.getItem('maison_github_token') || '');
   const [syncing, setSyncing] = useState(false);
+
+  const saveToken = (val) => {
+    setGithubToken(val);
+    localStorage.setItem('maison_github_token', val.trim());
+  };
 
   const encodeBase64UTF8 = (str) => {
     return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode(parseInt(p1, 16))));
@@ -3014,13 +3019,18 @@ const AdminDashboard = ({ onClose }) => {
   };
 
   const publishToGitHub = async () => {
+    const token = githubToken.trim();
+    if (!token) {
+      alert('Please enter your GitHub Personal Access Token first.');
+      return;
+    }
     setSyncing(true);
     setToast('');
     try {
       const doPublish = async (retry = false) => {
         const getRes = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json?ref=main', {
           headers: {
-            'Authorization': `Bearer ${GITHUB_TOKEN}`,
+            'Authorization': `Bearer ${token}`,
             'Accept': 'application/vnd.github+json'
           }
         });
@@ -3042,7 +3052,7 @@ const AdminDashboard = ({ onClose }) => {
         const putRes = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json', {
           method: 'PUT',
           headers: {
-            'Authorization': `Bearer ${GITHUB_TOKEN}`,
+            'Authorization': `Bearer ${token}`,
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/json'
           },
@@ -3092,12 +3102,11 @@ const AdminDashboard = ({ onClose }) => {
     async function loadFromGitHub() {
       setLoading(true);
       try {
-        const res = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json?ref=main', {
-          headers: {
-            'Authorization': `Bearer ${GITHUB_TOKEN}`,
-            'Accept': 'application/vnd.github+json'
-          }
-        });
+        const token = localStorage.getItem('maison_github_token') || '';
+        const headers = { 'Accept': 'application/vnd.github+json' };
+        if (token) headers['Authorization'] = `Bearer ${token.trim()}`;
+
+        const res = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json?ref=main', { headers });
         if (res.ok) {
           const json = await res.json();
           const decoded = decodeBase64UTF8(json.content);
