@@ -3754,6 +3754,28 @@ export default function SignatureLanding() {
   const [isAdminRoute, setIsAdminRoute] = useState(window.location.hash === '#admin1' || window.location.pathname.includes('admin1'));
 
   useEffect(() => {
+    async function syncCloudCatalog() {
+      try {
+        const binId = localStorage.getItem('maison_jsonbin_id') || '6b1c676375de94618d543fbb';
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
+          headers: {
+            'X-Master-Key': localStorage.getItem('maison_jsonbin_key') || ''
+          }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.record && Array.isArray(json.record)) {
+            localStorage.setItem('maison_custom_products', JSON.stringify(json.record));
+          }
+        }
+      } catch (e) {
+        console.log('Cloud sync fetch offline fallback:', e);
+      }
+    }
+    syncCloudCatalog();
+  }, []);
+
+  useEffect(() => {
     const visits = parseInt(localStorage.getItem('maison_total_visits') || '0', 10);
     const sessionKey = sessionStorage.getItem('maison_visited');
     if (!sessionKey) {
