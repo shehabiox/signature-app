@@ -2996,7 +2996,7 @@ const AdminDashboard = ({ onClose }) => {
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory', 'sales', or 'cloud'
   const [orders, setOrders] = useState([]);
   const totalVisits = parseInt(localStorage.getItem('maison_total_visits') || '1', 10);
-  const [githubToken, setGithubToken] = useState(() => localStorage.getItem('maison_github_token') || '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');
+  const [githubToken, setGithubToken] = useState(() => localStorage.getItem('maison_github_token') || '');
   const [syncing, setSyncing] = useState(false);
 
   const saveToken = (val) => {
