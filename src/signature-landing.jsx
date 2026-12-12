@@ -3020,6 +3020,72 @@ const AdminDashboard = ({ onClose }) => {
     }
   };
 
+  const compressImage = (dataUrl, maxWidth = 1200, quality = 0.8) => {
+    return new Promise((resolve) => {
+      if (!dataUrl || !dataUrl.startsWith('data:')) {
+        resolve(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.src = dataUrl;
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressedDataUrl);
+      };
+      img.onerror = () => {
+        resolve(dataUrl);
+      };
+    });
+  };
+
+  const uploadImageToGitHub = async (dataUrl, productId, index, token) => {
+    if (!dataUrl || !dataUrl.startsWith('data:')) {
+      return dataUrl;
+    }
+    const compressed = await compressImage(dataUrl, 1200, 0.8);
+    const base64Data = compressed.split(',')[1];
+    if (!base64Data) return dataUrl;
+
+    const ext = 'jpg';
+    const timestamp = Date.now();
+    const safeId = (productId || 'product').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    const filename = `${safeId}_${index}_${timestamp}.${ext}`;
+    const repoPath = `public/images/${filename}`;
+    const apiUri = `https://api.github.com/repos/shehabiox/signature-app/contents/${repoPath}`;
+
+    const putRes = await fetch(apiUri, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: "Add product image",
+        content: base64Data,
+        branch: "main"
+      })
+    });
+
+    if (!putRes.ok) {
+      const errJson = await putRes.json().catch(() => ({}));
+      throw new Error(`Failed to upload image ${filename}: ${errJson.message || putRes.statusText}`);
+    }
+
+    return `/images/${filename}`;
+  };
+
   const publishToGitHub = async () => {
     const token = githubToken.trim();
     if (!token) {
@@ -3027,8 +3093,40 @@ const AdminDashboard = ({ onClose }) => {
       return;
     }
     setSyncing(true);
-    setToast('');
+    setToast('Uploading images and publishing to GitHub...');
     try {
+      const updatedProducts = [];
+      for (let i = 0; i < products.length; i++) {
+        const p = products[i];
+        const prodId = p.id || `item_${i}`;
+
+        let mainImage = p.image;
+        if (mainImage && mainImage.startsWith('data:')) {
+          mainImage = await uploadImageToGitHub(mainImage, prodId, 0, token);
+        }
+
+        let imagesArr = p.images;
+        if (Array.isArray(imagesArr) && imagesArr.length > 0) {
+          const newImgs = [];
+          for (let j = 0; j < imagesArr.length; j++) {
+            let img = imagesArr[j];
+            if (img && img.startsWith('data:')) {
+              img = await uploadImageToGitHub(img, prodId, j + 1, token);
+            }
+            newImgs.push(img);
+          }
+          imagesArr = newImgs;
+        }
+
+        updatedProducts.push({
+          ...p,
+          image: mainImage,
+          images: imagesArr
+        });
+      }
+
+      setProducts(updatedProducts);
+
       const doPublish = async (retry = false) => {
         const getRes = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json?ref=main', {
           headers: {
@@ -3042,15 +3140,7 @@ const AdminDashboard = ({ onClose }) => {
           sha = fileJson.sha;
         }
 
-        const sanitizedProducts = products.map(p => ({
-          ...p,
-          image: p.image && p.image.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : p.image,
-          images: Array.isArray(p.images)
-            ? p.images.map(img => img && img.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : img)
-            : p.images
-        }));
-
-        const encodedContent = encodeBase64UTF8(JSON.stringify(sanitizedProducts, null, 2));
+        const encodedContent = encodeBase64UTF8(JSON.stringify(updatedProducts, null, 2));
         const putRes = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json', {
           method: 'PUT',
           headers: {
@@ -3082,6 +3172,7 @@ const AdminDashboard = ({ onClose }) => {
     } catch (e) {
       console.error(e);
       alert(`Publish error: ${e.message}`);
+      setToast('Publish failed.');
     } finally {
       setSyncing(false);
     }
