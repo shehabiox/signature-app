@@ -3086,6 +3086,49 @@ const AdminDashboard = ({ onClose }) => {
     return `/images/${filename}`;
   };
 
+  const uploadVideoToGitHub = async (file, token) => {
+    const reader = new FileReader();
+    return new Promise((resolve, reject) => {
+      reader.onloadend = async () => {
+        try {
+          const base64Data = reader.result.split(',')[1];
+          if (!base64Data) throw new Error('Invalid video file');
+
+          const ext = file.name ? file.name.split('.').pop() : 'mp4';
+          const timestamp = Date.now();
+          const filename = `hero_video_${timestamp}.${ext}`;
+          const repoPath = `public/videos/${filename}`;
+          const apiUri = `https://api.github.com/repos/shehabiox/signature-app/contents/${repoPath}`;
+
+          const putRes = await fetch(apiUri, {
+            method: 'PUT',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              message: "Add hero video",
+              content: base64Data,
+              branch: "main"
+            })
+          });
+
+          if (!putRes.ok) {
+            const errJson = await putRes.json().catch(() => ({}));
+            throw new Error(`Failed to upload video: ${errJson.message || putRes.statusText}`);
+          }
+
+          resolve(`/videos/${filename}`);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
   const publishToGitHub = async () => {
     const token = githubToken.trim();
     if (!token) {
@@ -3695,16 +3738,25 @@ const AdminDashboard = ({ onClose }) => {
                 <input
                   type="file"
                   accept="video/*"
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files[0];
                     if (file) {
-                      const reader = new FileReader();
-                      reader.onloadend = () => {
-                        localStorage.setItem('maison_hero_video', reader.result);
-                        setToast('Hero video updated successfully!');
-                        setTimeout(() => setToast(''), 3000);
-                      };
-                      reader.readAsDataURL(file);
+                      const token = githubToken.trim();
+                      if (!token) {
+                        alert('Please enter your GitHub Personal Access Token in the GitHub Sync tab first.');
+                        return;
+                      }
+                      setToast('Uploading hero video to GitHub...');
+                      try {
+                        const videoPath = await uploadVideoToGitHub(file, token);
+                        localStorage.setItem('maison_hero_video', videoPath);
+                        setToast('Saved. The site will update in about 1 minute.');
+                        setTimeout(() => setToast(''), 5000);
+                      } catch (err) {
+                        console.error(err);
+                        alert(`Video upload error: ${err.message}`);
+                        setToast('');
+                      }
                     }
                   }}
                   className="bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white/70 w-full sm:w-auto file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#C5A880] file:text-black hover:file:bg-[#b3976f]"
