@@ -7,7 +7,7 @@
     "predev": "node copy_matching.js",
     "dev": "vite",
     "prebuild": "node copy_matching.js",
-    "build": "vite build",
+    "build": "node node_modules/vite/bin/vite.js build",
     "preview": "vite preview"
   },
   "dependencies": {
