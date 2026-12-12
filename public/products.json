@@ -1,5 +1,23 @@
 [
   {
+    "id": "CUSTOM-1797105339677",
+    "variantId": "gid://shopify/ProductVariant/1797105339677",
+    "title": "SSS",
+    "brand": "GUCCI",
+    "price": "33",
+    "boxPrice": "233.00",
+    "originalPrice": "433.00",
+    "currency": "LE",
+    "image": "/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg",
+    "images": [
+      "/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg"
+    ],
+    "material": "100% Pure Silk",
+    "width": "7.5 CM",
+    "length": "147 CM",
+    "soldOut": false
+  },
+  {
     "id": "BUR-001",
     "variantId": "gid://shopify/ProductVariant/BUR-001",
     "title": "BURBERRY - BT Lined Silk Tie (Navy with Blue)",
