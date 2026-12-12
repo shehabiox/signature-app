@@ -1,5 +1,43 @@
 [
   {
+    "id": "CUSTOM-1797106644424",
+    "variantId": "gid://shopify/ProductVariant/1797106644424",
+    "title": "S",
+    "brand": "GUCCI",
+    "price": "22",
+    "boxPrice": "222.00",
+    "originalPrice": "422.00",
+    "currency": "LE",
+    "image": "/images/custom_1797106644424_0_1797106652415.jpg",
+    "images": [
+      "/images/custom_1797106644424_1_1797106654324.jpg"
+    ],
+    "material": "100% Pure Silk",
+    "width": "7.5 CM",
+    "length": "147 CM",
+    "soldOut": false
+  },
+  {
+    "id": "CUSTOM-1797106624928",
+    "variantId": "gid://shopify/ProductVariant/1797106624928",
+    "title": "SS",
+    "brand": "GUCCI",
+    "price": "222222",
+    "boxPrice": "222422.00",
+    "originalPrice": "222622.00",
+    "currency": "LE",
+    "image": "/images/custom_1797106624928_0_1797106656239.jpg",
+    "images": [
+      "/images/custom_1797106624928_1_1797106657696.jpg",
+      "/images/custom_1797106624928_2_1797106659428.jpg",
+      "/images/custom_1797106624928_3_1797106661201.jpg"
+    ],
+    "material": "100% Pure Silk",
+    "width": "7.5 CM",
+    "length": "147 CM",
+    "soldOut": false
+  },
+  {
     "id": "BUR-001",
     "variantId": "gid://shopify/ProductVariant/BUR-001",
     "title": "BURBERRY - BT Lined Silk Tie (Navy with Blue)",
