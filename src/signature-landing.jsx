@@ -3294,7 +3294,7 @@ const AdminDashboard = ({ onClose }) => {
           </button>
         </div>
 
-        {activeTab === 'sales' ? (
+        {activeTab === 'sales' && (
           <div className="space-y-8">
             {/* Sales Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -3386,7 +3386,9 @@ const AdminDashboard = ({ onClose }) => {
               </div>
             </div>
           </div>
-        ) : activeTab === 'cloud' ? (
+        )}
+
+        {activeTab === 'cloud' && (
           <div className="bg-[#111] border border-[#C5A880]/30 rounded-3xl p-6 md:p-10 mb-12 shadow-2xl space-y-6">
             <div>
               <h3 className="text-xl text-[#C5A880] uppercase tracking-widest mb-2 font-medium" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
@@ -3442,7 +3444,9 @@ const AdminDashboard = ({ onClose }) => {
               </p>
             </div>
           </div>
-        ) : activeTab === 'inventory' ? (
+        )}
+
+        {activeTab === 'inventory' && (
           <div className="space-y-8">
             {/* Sales Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -3546,7 +3550,9 @@ const AdminDashboard = ({ onClose }) => {
             </div>
           </div>
 
-        ) : activeTab === 'inventory' ? (
+        )}
+
+        {activeTab === 'inventory' && (
           <>
             {/* Hero Video Management Section */}
             <div className="bg-[#111] border border-[#C5A880]/30 rounded-3xl p-6 md:p-10 mb-12 shadow-2xl relative overflow-hidden">
@@ -3731,7 +3737,7 @@ const AdminDashboard = ({ onClose }) => {
           </div>
         </div>
         </>
-      ) : null}
+      )}
       </div>
       <AdminEditModal
         product={editingProduct}
