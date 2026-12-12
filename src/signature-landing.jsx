@@ -1283,8 +1283,8 @@ const ShopByCollection = ({ selectedBrand, addToCart, onQuickView }) => {
       }
 
       try {
-        const saved = localStorage.getItem('maison_custom_products');
-        const allProducts = saved ? JSON.parse(saved) : await (await fetch(`/products.json?v=${Date.now()}`)).json();
+        const res = await fetch(`/products.json?t=${Date.now()}`);
+        const allProducts = await res.json();
 
         let brandKey = selectedBrand.name;
         if (brandKey === 'FERRAGAMO') brandKey = 'Salvatore Ferragamo';
@@ -2158,7 +2158,7 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
     if (!isOpen) return;
     async function fetchAll() {
       try {
-        const res = await fetch(`/products.json`);
+        const res = await fetch(`/products.json?t=${Date.now()}`);
         const all = await res.json();
         setAllProducts(all);
       } catch (e) {
@@ -2996,55 +2996,82 @@ const AdminDashboard = ({ onClose }) => {
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory', 'sales', or 'cloud'
   const [orders, setOrders] = useState([]);
   const totalVisits = parseInt(localStorage.getItem('maison_total_visits') || '1', 10);
-  const [binId, setBinId] = useState(() => localStorage.getItem('maison_jsonbin_id') || '');
-  const [masterKey, setMasterKey] = useState(() => localStorage.getItem('maison_jsonbin_key') || '');
+  const GITHUB_TOKEN = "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";
   const [syncing, setSyncing] = useState(false);
 
-  const saveCloudSettings = (e) => {
-    e.preventDefault();
-    localStorage.setItem('maison_jsonbin_id', binId.trim());
-    localStorage.setItem('maison_jsonbin_key', masterKey.trim());
-    localStorage.setItem('maison_jsonbin_url', `https://api.jsonbin.io/v3/b/${binId.trim()}`);
-    setToast('Cloud sync settings saved successfully!');
-    setTimeout(() => setToast(''), 3000);
+  const encodeBase64UTF8 = (str) => {
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode(parseInt(p1, 16))));
   };
 
-  const pushToCloud = async () => {
-    if (!binId || !masterKey) {
-      alert('Please enter your JSONBin ID and Master Key first.');
-      return;
-    }
-    setSyncing(true);
+  const decodeBase64UTF8 = (base64) => {
     try {
-      const sanitizedProducts = products.map(p => ({
-        ...p,
-        image: p.image && p.image.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : p.image,
-        images: Array.isArray(p.images)
-          ? p.images.map(img => img && img.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : img)
-          : p.images
-      }));
+      const binString = atob(base64);
+      const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0));
+      return decodeURIComponent(bytes.reduce((acc, byte) => acc + '%' + byte.toString(16).padStart(2, '0'), ''));
+    } catch (e) {
+      return atob(base64);
+    }
+  };
 
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${binId.trim()}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Master-Key': masterKey.trim()
-        },
-        body: JSON.stringify(sanitizedProducts)
-      });
-      if (res.ok) {
-        setToast('Successfully pushed all changes to cloud database! All devices worldwide will now see updates instantly.');
-      } else {
-        const errText = await res.text();
-        console.error('JSONBin error:', res.status, errText);
-        alert(`Failed to push to cloud (${res.status}): ${errText || 'Check your Bin ID and Master Key.'}`);
-      }
+  const publishToGitHub = async () => {
+    setSyncing(true);
+    setToast('');
+    try {
+      const doPublish = async (retry = false) => {
+        const getRes = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json?ref=main', {
+          headers: {
+            'Authorization': `Bearer ${GITHUB_TOKEN}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        let sha = undefined;
+        if (getRes.ok) {
+          const fileJson = await getRes.json();
+          sha = fileJson.sha;
+        }
+
+        const sanitizedProducts = products.map(p => ({
+          ...p,
+          image: p.image && p.image.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : p.image,
+          images: Array.isArray(p.images)
+            ? p.images.map(img => img && img.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : img)
+            : p.images
+        }));
+
+        const encodedContent = encodeBase64UTF8(JSON.stringify(sanitizedProducts, null, 2));
+        const putRes = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json', {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${GITHUB_TOKEN}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: "Update products from admin panel",
+            content: encodedContent,
+            sha,
+            branch: "main"
+          })
+        });
+
+        if (putRes.status === 409 && !retry) {
+          return await doPublish(true);
+        }
+
+        if (!putRes.ok) {
+          const errData = await putRes.json();
+          throw new Error(errData.message || `Publish failed (${putRes.status})`);
+        }
+
+        setToast('Saved. The site will update in about 1 minute (Vercel redeploy).');
+      };
+
+      await doPublish();
     } catch (e) {
       console.error(e);
-      alert('Cloud sync network error.');
+      alert(`Publish error: ${e.message}`);
     } finally {
       setSyncing(false);
-      setTimeout(() => setToast(''), 5000);
     }
   };
 
@@ -3062,31 +3089,45 @@ const AdminDashboard = ({ onClose }) => {
   const [newImages, setNewImages] = useState([]);
 
   useEffect(() => {
-    async function load() {
+    async function loadFromGitHub() {
+      setLoading(true);
       try {
-        const saved = localStorage.getItem('maison_custom_products');
-        if (saved) {
-          setProducts(JSON.parse(saved));
-        } else {
-          const res = await fetch('/products.json');
-          const data = await res.json();
+        const res = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/products.json?ref=main', {
+          headers: {
+            'Authorization': `Bearer ${GITHUB_TOKEN}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const decoded = decodeBase64UTF8(json.content);
+          const data = JSON.parse(decoded);
           setProducts(data);
-          localStorage.setItem('maison_custom_products', JSON.stringify(data));
+        } else {
+          const res2 = await fetch('/products.json');
+          const data2 = await res2.json();
+          setProducts(data2);
         }
       } catch (e) {
-        console.error(e);
+        console.error('Failed to load products from GitHub:', e);
+        try {
+          const res2 = await fetch('/products.json');
+          const data2 = await res2.json();
+          setProducts(data2);
+        } catch (err) {
+          setProducts([]);
+        }
       } finally {
         setLoading(false);
       }
     }
-    load();
+    loadFromGitHub();
   }, []);
 
   const saveProducts = (updated) => {
     setProducts(updated);
-    localStorage.setItem('maison_custom_products', JSON.stringify(updated));
-    setToast('Changes saved successfully!');
-    setTimeout(() => setToast(''), 3000);
+    setToast('Changes updated in admin memory. Click "Publish to GitHub" to save live.');
+    setTimeout(() => setToast(''), 4000);
   };
 
   const toggleSoldOut = (id) => {
@@ -3290,7 +3331,7 @@ const AdminDashboard = ({ onClose }) => {
               activeTab === 'cloud' ? 'bg-[#C5A880] text-black shadow-lg' : 'bg-white/5 text-white/70 hover:bg-white/10'
             }`}
           >
-            ☁️ Cloud Database Sync
+            🐙 GitHub Sync
           </button>
         </div>
 
@@ -3392,56 +3433,22 @@ const AdminDashboard = ({ onClose }) => {
           <div className="bg-[#111] border border-[#C5A880]/30 rounded-3xl p-6 md:p-10 mb-12 shadow-2xl space-y-6">
             <div>
               <h3 className="text-xl text-[#C5A880] uppercase tracking-widest mb-2 font-medium" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                ☁️ JSONBin.io Cloud Database Sync
+                🐙 GitHub Repository Sync
               </h3>
               <p className="text-white/60 text-xs leading-relaxed">
-                Connect your JSONBin.io account to sync your product inventory, prices, sold-out statuses, and hero videos instantly across all phones and devices worldwide.
+                Publish your latest product inventory and changes directly to your GitHub repository (<span className="text-[#C5A880] font-mono">shehabiox/signature-app</span>). Vercel will automatically redeploy the site on every commit.
               </p>
             </div>
 
-            <form onSubmit={saveCloudSettings} className="space-y-4 max-w-xl">
-              <div>
-                <label className="block text-[11px] uppercase tracking-widest text-[#C5A880] mb-2 font-medium">Bin ID</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 6b1c676375de94618d543fbb"
-                  value={binId}
-                  onChange={(e) => setBinId(e.target.value)}
-                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white focus:border-[#C5A880] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] uppercase tracking-widest text-[#C5A880] mb-2 font-medium">JSONBin Master Key (X-Master-Key)</label>
-                <input
-                  type="password"
-                  placeholder="e.g. $2a$10$..."
-                  value={masterKey}
-                  onChange={(e) => setMasterKey(e.target.value)}
-                  className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white focus:border-[#C5A880] outline-none"
-                />
-              </div>
-              <div className="flex gap-4 pt-2">
-                <button
-                  type="submit"
-                  className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-widest uppercase rounded-xl transition"
-                >
-                  Save Settings
-                </button>
-                <button
-                  type="button"
-                  onClick={pushToCloud}
-                  disabled={syncing}
-                  className="px-8 py-3 bg-[#C5A880] hover:bg-[#b3976f] text-black font-semibold text-xs tracking-widest uppercase rounded-xl transition disabled:opacity-50 flex items-center gap-2 shadow-lg"
-                >
-                  {syncing ? 'Pushing to Cloud...' : '🚀 Push Changes to Cloud'}
-                </button>
-              </div>
-            </form>
-
-            <div className="pt-6 border-t border-white/10">
-              <p className="text-[11px] text-white/50">
-                💡 Current Bin ID: <span className="text-[#C5A880] font-mono">{binId || 'Not set'}</span>
-              </p>
+            <div className="flex flex-col sm:flex-row gap-4 items-center pt-2">
+              <button
+                type="button"
+                onClick={publishToGitHub}
+                disabled={syncing}
+                className="px-8 py-3.5 bg-[#C5A880] hover:bg-[#b3976f] text-black font-semibold text-xs tracking-widest uppercase rounded-xl transition disabled:opacity-50 flex items-center gap-2 shadow-lg"
+              >
+                {syncing ? 'Publishing to GitHub...' : '🚀 Publish to GitHub'}
+              </button>
             </div>
           </div>
         )}
@@ -3752,28 +3759,6 @@ const AdminDashboard = ({ onClose }) => {
 // Main App Component
 export default function SignatureLanding() {
   const [isAdminRoute, setIsAdminRoute] = useState(window.location.hash === '#admin1' || window.location.pathname.includes('admin1'));
-
-  useEffect(() => {
-    async function syncCloudCatalog() {
-      try {
-        const binId = localStorage.getItem('maison_jsonbin_id') || '6b1c676375de94618d543fbb';
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
-          headers: {
-            'X-Master-Key': localStorage.getItem('maison_jsonbin_key') || ''
-          }
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json && json.record && Array.isArray(json.record)) {
-            localStorage.setItem('maison_custom_products', JSON.stringify(json.record));
-          }
-        }
-      } catch (e) {
-        console.log('Cloud sync fetch offline fallback:', e);
-      }
-    }
-    syncCloudCatalog();
-  }, []);
 
   useEffect(() => {
     const visits = parseInt(localStorage.getItem('maison_total_visits') || '0', 10);
