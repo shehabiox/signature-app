@@ -2996,12 +2996,14 @@ const AdminDashboard = ({ onClose }) => {
   const [activeTab, setActiveTab] = useState('inventory'); // 'inventory', 'sales', or 'cloud'
   const [orders, setOrders] = useState([]);
   const totalVisits = parseInt(localStorage.getItem('maison_total_visits') || '1', 10);
-  const [githubToken, setGithubToken] = useState(() => localStorage.getItem('maison_github_token') || '');
+  const [githubToken, setGithubToken] = useState(() => localStorage.getItem('github_token') || '');
   const [syncing, setSyncing] = useState(false);
 
   const saveToken = (val) => {
     setGithubToken(val);
-    localStorage.setItem('maison_github_token', val.trim());
+    localStorage.setItem('github_token', val.trim());
+    setToast('Token saved successfully!');
+    setTimeout(() => setToast(''), 3000);
   };
 
   const encodeBase64UTF8 = (str) => {
@@ -3073,7 +3075,7 @@ const AdminDashboard = ({ onClose }) => {
           throw new Error(errData.message || `Publish failed (${putRes.status})`);
         }
 
-        setToast('Saved. The site will update in about 1 minute (Vercel redeploy).');
+        setToast('Saved. The site will update in about 1 minute.');
       };
 
       await doPublish();
@@ -3102,7 +3104,7 @@ const AdminDashboard = ({ onClose }) => {
     async function loadFromGitHub() {
       setLoading(true);
       try {
-        const token = localStorage.getItem('maison_github_token') || '';
+        const token = localStorage.getItem('github_token') || '';
         const headers = { 'Accept': 'application/vnd.github+json' };
         if (token) headers['Authorization'] = `Bearer ${token.trim()}`;
 
@@ -3449,15 +3451,37 @@ const AdminDashboard = ({ onClose }) => {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 items-center pt-2">
-              <button
-                type="button"
-                onClick={publishToGitHub}
-                disabled={syncing}
-                className="px-8 py-3.5 bg-[#C5A880] hover:bg-[#b3976f] text-black font-semibold text-xs tracking-widest uppercase rounded-xl transition disabled:opacity-50 flex items-center gap-2 shadow-lg"
-              >
-                {syncing ? 'Publishing to GitHub...' : '🚀 Publish to GitHub'}
-              </button>
+            <div className="space-y-4 max-w-xl">
+              <div>
+                <label className="block text-[11px] uppercase tracking-widest text-[#C5A880] mb-2 font-medium">GitHub Token</label>
+                <div className="flex gap-3">
+                  <input
+                    type="password"
+                    placeholder="Paste your GitHub Personal Access Token here"
+                    value={githubToken}
+                    onChange={(e) => setGithubToken(e.target.value)}
+                    className="flex-1 bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white focus:border-[#C5A880] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => saveToken(githubToken)}
+                    className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs tracking-widest uppercase rounded-xl transition"
+                  >
+                    Save Token
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={publishToGitHub}
+                  disabled={syncing}
+                  className="px-8 py-3.5 bg-[#C5A880] hover:bg-[#b3976f] text-black font-semibold text-xs tracking-widest uppercase rounded-xl transition disabled:opacity-50 flex items-center gap-2 shadow-lg"
+                >
+                  {syncing ? 'Publishing to GitHub...' : '🚀 Publish to GitHub'}
+                </button>
+              </div>
             </div>
           </div>
         )}
