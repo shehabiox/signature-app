@@ -634,6 +634,24 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
   const [customVideo, setCustomVideo] = useState(() => localStorage.getItem('maison_hero_video') || '/hero-video.mp4');
 
   useEffect(() => {
+    async function fetchSettings() {
+      try {
+        const res = await fetch(`/settings.json?t=${Date.now()}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.heroVideo) {
+            setCustomVideo(data.heroVideo);
+            localStorage.setItem('maison_hero_video', data.heroVideo);
+          }
+        }
+      } catch (e) {
+        // fallback
+      }
+    }
+    fetchSettings();
+  }, []);
+
+  useEffect(() => {
     const handleStorage = () => {
       const vid = localStorage.getItem('maison_hero_video');
       if (vid) setCustomVideo(vid);
@@ -3207,6 +3225,36 @@ const AdminDashboard = ({ onClose }) => {
           const errData = await putRes.json();
           throw new Error(errData.message || `Publish failed (${putRes.status})`);
         }
+
+        // Also publish settings.json for hero video
+        const currentHeroVideo = localStorage.getItem('maison_hero_video') || '/hero-video.mp4';
+        const getSettingsRes = await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/settings.json?ref=main', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        let settingsSha = undefined;
+        if (getSettingsRes.ok) {
+          const settingsFileJson = await getSettingsRes.json();
+          settingsSha = settingsFileJson.sha;
+        }
+
+        const settingsContent = encodeBase64UTF8(JSON.stringify({ heroVideo: currentHeroVideo }, null, 2));
+        await fetch('https://api.github.com/repos/shehabiox/signature-app/contents/public/settings.json', {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: "Update settings from admin panel",
+            content: settingsContent,
+            sha: settingsSha,
+            branch: "main"
+          })
+        });
 
         setToast('Saved. The site will update in about 1 minute.');
       };
