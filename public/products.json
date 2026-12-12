@@ -1,23 +1,5 @@
 [
   {
-    "id": "CUSTOM-1797111860487",
-    "variantId": "gid://shopify/ProductVariant/1797111860487",
-    "title": "BBB",
-    "brand": "CHANEL",
-    "price": "99",
-    "boxPrice": "299.00",
-    "originalPrice": "499.00",
-    "currency": "LE",
-    "image": "/images/custom_1797111860487_0_1797111865991.jpg",
-    "images": [
-      "/images/custom_1797111860487_1_1797111870641.jpg"
-    ],
-    "material": "100% Pure Silk",
-    "width": "7.5 CM",
-    "length": "147 CM",
-    "soldOut": false
-  },
-  {
     "id": "BUR-001",
     "variantId": "gid://shopify/ProductVariant/BUR-001",
     "title": "BURBERRY - BT Lined Silk Tie (Navy with Blue)",
