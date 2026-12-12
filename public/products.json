@@ -4,18 +4,29 @@
     "variantId": "gid://shopify/ProductVariant/1797105339677",
     "title": "SSS",
     "brand": "GUCCI",
-    "price": "33",
-    "boxPrice": "233.00",
-    "originalPrice": "433.00",
+    "price": "33333",
+    "boxPrice": "33533.00",
+    "originalPrice": "33733.00",
     "currency": "LE",
     "image": "/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg",
     "images": [
+      "/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg",
+      "/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg",
+      "/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg",
       "/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg"
     ],
     "material": "100% Pure Silk",
     "width": "7.5 CM",
     "length": "147 CM",
-    "soldOut": false
+    "soldOut": false,
+    "specifications": {
+      "Brand": "GUCCI",
+      "Material": "100% Pure Silk",
+      "Width": "7.5 CM",
+      "Length": "147 CM",
+      "Price Without Box": "33 LE",
+      "Price Including Box": "233.00 LE"
+    }
   },
   {
     "id": "BUR-001",
