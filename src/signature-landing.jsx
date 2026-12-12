@@ -778,7 +778,15 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
 };
 
 // Brand Filter Section
-const BrandFilterSection = ({ selectedBrand, onBrandSelect }) => {
+const BrandFilterSection = ({ selectedBrand, onBrandSelect, products = [] }) => {
+  const getBrandCount = (brandName) => {
+    let brandKey = brandName;
+    if (brandKey === 'FERRAGAMO') brandKey = 'Salvatore Ferragamo';
+    const normalizeStr = (str) => (str || '').normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const matches = products.filter(p => normalizeStr(p.brand) === normalizeStr(brandKey));
+    return matches.length;
+  };
+
   return (
     <section id="brands" className="bg-[#0a0a0a] py-20 px-6 border-y border-white/10">
       <div className="max-w-7xl mx-auto">
@@ -796,6 +804,7 @@ const BrandFilterSection = ({ selectedBrand, onBrandSelect }) => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {BRANDS.map((brand) => {
             const isSelected = selectedBrand?.name === brand.name;
+            const liveCount = products.length > 0 ? getBrandCount(brand.name) : brand.count;
             return (
               <motion.button
                 key={brand.name}
@@ -816,7 +825,7 @@ const BrandFilterSection = ({ selectedBrand, onBrandSelect }) => {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10" />
                 <div className="relative z-20 flex items-center justify-center pb-3 w-full mt-auto">
                   <span className="text-[#C5A880] text-xs font-medium tracking-[0.2em] uppercase bg-black/60 px-3 py-1 rounded-full border border-white/10 backdrop-blur-sm">
-                    {brand.count} {brand.count === 1 ? 'Piece' : 'Pieces'}
+                    {liveCount} {liveCount === 1 ? 'Piece' : 'Pieces'}
                   </span>
                 </div>
               </motion.button>
@@ -4017,6 +4026,20 @@ export default function SignatureLanding() {
   const [caseStudiesOpen, setCaseStudiesOpen] = useState(false);
   const [thankYouOpen, setThankYouOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+  const [storeProducts, setStoreProducts] = useState([]);
+
+  useEffect(() => {
+    async function loadStoreProducts() {
+      try {
+        const res = await fetch(`/products.json?t=${Date.now()}`);
+        const data = await res.json();
+        if (Array.isArray(data)) setStoreProducts(data);
+      } catch (e) {
+        console.error('Failed to load store products:', e);
+      }
+    }
+    loadStoreProducts();
+  }, []);
   const [selectedBrand, setSelectedBrand] = useState(BRANDS[0]);
   const [allProductsModalOpen, setAllProductsModalOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
@@ -4151,7 +4174,7 @@ export default function SignatureLanding() {
         </div>
       </div>
       <CraftsmanshipBanner />
-      <BrandFilterSection selectedBrand={selectedBrand} onBrandSelect={handleBrandSelect} />
+      <BrandFilterSection selectedBrand={selectedBrand} onBrandSelect={handleBrandSelect} products={storeProducts} />
       <ShopByCollection selectedBrand={selectedBrand} addToCart={addToCart} onQuickView={setQuickViewProduct} />
       <FindYourPerfectTie addToCart={addToCart} onQuickView={setQuickViewProduct} />
       <PressSection />
