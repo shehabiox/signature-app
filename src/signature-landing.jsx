@@ -3446,7 +3446,7 @@ const AdminDashboard = ({ onClose }) => {
           </div>
         )}
 
-        {activeTab === 'inventory' && (
+        {false && (
           <div className="space-y-8">
             {/* Sales Stats Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
