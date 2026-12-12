@@ -3027,7 +3027,9 @@ const AdminDashboard = ({ onClose }) => {
       if (res.ok) {
         setToast('Successfully pushed all changes to cloud database! All devices worldwide will now see updates instantly.');
       } else {
-        alert('Failed to push to cloud. Check your Bin ID and Master Key.');
+        const errText = await res.text();
+        console.error('JSONBin error:', res.status, errText);
+        alert(`Failed to push to cloud (${res.status}): ${errText || 'Check your Bin ID and Master Key.'}`);
       }
     } catch (e) {
       console.error(e);
