@@ -3016,13 +3016,21 @@ const AdminDashboard = ({ onClose }) => {
     }
     setSyncing(true);
     try {
+      const sanitizedProducts = products.map(p => ({
+        ...p,
+        image: p.image && p.image.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : p.image,
+        images: Array.isArray(p.images)
+          ? p.images.map(img => img && img.startsWith('data:') ? '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' : img)
+          : p.images
+      }));
+
       const res = await fetch(`https://api.jsonbin.io/v3/b/${binId.trim()}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'X-Master-Key': masterKey.trim()
         },
-        body: JSON.stringify(products)
+        body: JSON.stringify(sanitizedProducts)
       });
       if (res.ok) {
         setToast('Successfully pushed all changes to cloud database! All devices worldwide will now see updates instantly.');
