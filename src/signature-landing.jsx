@@ -1,7 +1,46 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motion';
 import { Search, User, ShoppingBag, ChevronLeft, ChevronRight, MessageCircle, X, Menu, Trash2 } from 'lucide-react';
 import './index.css';
+
+const MagneticButton = ({ children, className, onClick, href }) => {
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const mouseX = useSpring(x, { stiffness: 150, damping: 15 });
+  const mouseY = useSpring(y, { stiffness: 150, damping: 15 });
+
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const distanceX = e.clientX - centerX;
+    const distanceY = e.clientY - centerY;
+    x.set(distanceX * 0.35);
+    y.set(distanceY * 0.35);
+  };
+
+  const handleMouseLeave = () => {
+    x.set(0);
+    y.set(0);
+  };
+
+  const Component = href ? motion.a : motion.button;
+
+  return (
+    <Component
+      href={href}
+      onClick={onClick}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={{ x: mouseX, y: mouseY }}
+      whileTap={{ scale: 0.95 }}
+      className={className}
+    >
+      {children}
+    </Component>
+  );
+};
 
 const CurrencyContext = React.createContext();
 const useCurrency = () => React.useContext(CurrencyContext);
@@ -771,22 +810,18 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-          <motion.a
+          <MagneticButton
             href="#brands"
-            whileHover={{ scale: 1.03, backgroundColor: 'rgba(255, 255, 255, 0.15)' }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full sm:w-auto px-8 py-4 rounded-full border border-white/30 bg-white/5 backdrop-blur-md text-white text-xs tracking-[0.2em] uppercase font-medium transition-all shadow-xl"
+            className="w-full sm:w-auto px-8 py-4 rounded-full border border-white/30 bg-white/5 backdrop-blur-md text-white text-xs tracking-[0.2em] uppercase font-medium transition-all shadow-xl hover:bg-white/15 inline-block"
           >
             SHOP BY BRAND
-          </motion.a>
-          <motion.button
+          </MagneticButton>
+          <MagneticButton
             onClick={onOpenAllProducts}
-            whileHover={{ scale: 1.03, backgroundColor: '#C5A880' }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full sm:w-auto px-8 py-4 rounded-full border border-[#C5A880] bg-[#C5A880]/10 backdrop-blur-md text-[#C5A880] hover:text-black text-xs tracking-[0.2em] uppercase font-medium transition-all shadow-xl"
+            className="w-full sm:w-auto px-8 py-4 rounded-full border border-[#C5A880] bg-[#C5A880]/10 backdrop-blur-md text-[#C5A880] hover:text-black hover:bg-[#C5A880] text-xs tracking-[0.2em] uppercase font-medium transition-all shadow-xl"
           >
             VIEW ALL PRODUCTS
-          </motion.button>
+          </MagneticButton>
         </div>
       </motion.div>
 
@@ -795,12 +830,12 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
         transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
         className="absolute bottom-12 z-20 will-change-transform"
       >
-        <a
+        <MagneticButton
           href="#brands"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-black/80 border border-[#C5A880]/40 text-white text-xs tracking-[0.2em] uppercase hover:bg-black hover:border-[#C5A880] transition-all shadow-2xl backdrop-blur-md"
         >
           <span>✨ Luxury Designer Ties</span>
-        </a>
+        </MagneticButton>
       </motion.div>
     </section>
   );
@@ -1740,14 +1775,12 @@ const FindYourPerfectTie = ({ addToCart, onQuickView }) => {
 
         {/* Single "Choose a Tie" Button */}
         <div className="mb-16">
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+          <MagneticButton
             onClick={() => setModalOpen(true)}
             className="px-10 py-5 bg-[#C5A880] text-black font-semibold uppercase tracking-[0.25em] text-xs rounded-full shadow-2xl hover:bg-[#b3976f] transition-colors flex items-center justify-center mx-auto"
           >
             <span>Choose a Tie</span>
-          </motion.button>
+          </MagneticButton>
         </div>
 
         {/* Showcase: Matching Suit Photos (Left) + Selected Tie (Right) */}
