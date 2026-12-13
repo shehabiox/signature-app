@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-key');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const adminKey = process.env.ADMIN_KEY;
+  const adminKey = process.env.adminkey;
 
   if (req.method === 'POST') {
     try {

@@ -19,7 +19,7 @@ export default async function handler(req, res) {
 
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
-  const adminKey = process.env.ADMIN_KEY;
+  const adminKey = process.env.adminkey;
   const clientKey = req.headers['x-admin-key'];
   if (!adminKey || clientKey !== adminKey) {
     return res.status(401).json({ error: 'Unauthorized: Invalid or missing x-admin-key' });
