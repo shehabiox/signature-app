@@ -225,23 +225,32 @@ const CartDrawer = ({ cartOpen, setCartOpen, cart, removeFromCart, updateQuantit
     }
 
     const newOrder = {
-      id: 'ORD-' + Date.now(),
-      date: new Date().toLocaleString(),
       customer: `${firstName} ${lastName}`,
       phone: phone,
       email: email || 'N/A',
       address: `${address}${apartment ? `, ${apartment}` : ''}, ${governorate}`,
-      items: cart.map(i => ({
-        title: i.title,
-        quantity: i.quantity,
-        price: i.price,
-        image: i.image
-      })),
+      items: cart.map(i => {
+        let imgPath = i.image || i.images?.[0] || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg';
+        if (imgPath.startsWith('data:') || imgPath.startsWith('blob:')) {
+          imgPath = '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg';
+        }
+        return {
+          productId: i.id || '',
+          title: i.title,
+          quantity: i.quantity,
+          price: i.price,
+          image: imgPath
+        };
+      }),
       total: grandTotalLE,
       currency: 'LE'
     };
-    const existingOrders = JSON.parse(localStorage.getItem('maison_orders_history') || '[]');
-    localStorage.setItem('maison_orders_history', JSON.stringify([newOrder, ...existingOrders]));
+
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newOrder)
+    }).catch(err => console.error('Order API error:', err));
 
     // Send order details via WhatsApp to the owner (201130503073)
     const itemsList = cart.map(i => `- ${i.title} (x${i.quantity}) - ${formatPrice(i.price)}`).join('\n');
@@ -3033,6 +3042,82 @@ const AdminDashboard = ({ onClose }) => {
     setTimeout(() => setToast(''), 3000);
   };
 
+  const [adminKeyInput, setAdminKeyInput] = useState('');
+  const [adminKey, setAdminKey] = useState(() => sessionStorage.getItem('admin_api_key') || '');
+  const [stats, setStats] = useState({ totalRevenue: 0, totalOrders: 0, totalVisits: 0 });
+  const [salesError, setSalesError] = useState('');
+
+  const fetchSalesData = async (keyToUse = adminKey) => {
+    if (!keyToUse) return;
+    setSalesError('');
+    try {
+      const headers = { 'x-admin-key': keyToUse.trim() };
+      const [statsRes, ordersRes] = await Promise.all([
+        fetch('/api/stats', { headers }),
+        fetch('/api/orders', { headers })
+      ]);
+
+      if (statsRes.status === 401 || ordersRes.status === 401) {
+        setSalesError('Invalid admin key. Access unauthorized.');
+        setAdminKey('');
+        sessionStorage.removeItem('admin_api_key');
+        return;
+      }
+
+      if (statsRes.ok && ordersRes.ok) {
+        const statsData = await statsRes.json();
+        const ordersData = await ordersRes.json();
+        setStats(statsData);
+        setOrders(ordersData);
+      } else {
+        throw new Error('Failed to fetch analytics from server');
+      }
+    } catch (e) {
+      console.error(e);
+      setSalesError(e.message || 'Error loading analytics data.');
+    }
+  };
+
+  useEffect(() => {
+    if (adminKey && activeTab === 'sales') {
+      fetchSalesData(adminKey);
+    }
+  }, [adminKey, activeTab]);
+
+  const deleteOrder = async (id) => {
+    if (!confirm('Are you sure you want to delete this order?')) return;
+    try {
+      const res = await fetch(`/api/orders?id=${id}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-key': adminKey }
+      });
+      if (res.ok) {
+        setOrders(prev => prev.filter(o => o.id !== id));
+        setToast('Order deleted successfully.');
+        setTimeout(() => setToast(''), 3000);
+        fetchSalesData(adminKey);
+      } else {
+        alert('Failed to delete order.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error deleting order.');
+    }
+  };
+
+  const getItemImage = (item) => {
+    if (item.image && !item.image.startsWith('data:') && !item.image.startsWith('blob:')) {
+      return item.image;
+    }
+    if (item.productId) {
+      const found = products.find(p => p.id === item.productId);
+      if (found && (found.image || found.images?.[0])) {
+        return found.image || found.images[0];
+      }
+    }
+    return '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg';
+  };
+
   const encodeBase64UTF8 = (str) => {
     return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode(parseInt(p1, 16))));
   };
@@ -3539,95 +3624,151 @@ const AdminDashboard = ({ onClose }) => {
 
         {activeTab === 'sales' && (
           <div className="space-y-8">
-            {/* Sales Stats Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] uppercase tracking-widest text-[#C5A880] mb-1">Total Revenue</p>
-                  <h3 className="text-3xl font-light text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{totalRevenue.toFixed(2)} LE</h3>
-                </div>
-                <div className="w-12 h-12 rounded-full bg-[#C5A880]/10 border border-[#C5A880]/30 flex items-center justify-center text-[#C5A880] text-lg">💰</div>
+            {!adminKey ? (
+              <div className="bg-[#111] border border-white/10 rounded-2xl p-8 max-w-md mx-auto text-center space-y-4 shadow-2xl">
+                <h3 className="text-xl text-[#C5A880]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Server Admin Key Required</h3>
+                <p className="text-white/60 text-xs">Please enter your server <span className="text-[#C5A880] font-mono">ADMIN_KEY</span> to access Sales & Visitor Analytics across all devices.</p>
+                {salesError && <p className="text-red-400 text-xs">{salesError}</p>}
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const key = adminKeyInput.trim();
+                  if (key) {
+                    setAdminKey(key);
+                    sessionStorage.setItem('admin_api_key', key);
+                    fetchSalesData(key);
+                  }
+                }} className="space-y-4">
+                  <input
+                    type="password"
+                    placeholder="Enter Admin Key"
+                    value={adminKeyInput}
+                    onChange={(e) => setAdminKeyInput(e.target.value)}
+                    className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-xs text-white outline-none focus:border-[#C5A880]"
+                  />
+                  <button type="submit" className="w-full py-3 bg-[#C5A880] text-black font-semibold text-xs uppercase tracking-widest rounded-xl transition hover:bg-[#b3976f]">
+                    Authorize Analytics
+                  </button>
+                </form>
               </div>
-              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] uppercase tracking-widest text-emerald-400 mb-1">Total Orders</p>
-                  <h3 className="text-3xl font-light text-emerald-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{orders.length} Orders</h3>
+            ) : (
+              <div className="space-y-8">
+                <div className="flex justify-between items-center flex-wrap gap-4">
+                  <div>
+                    <h3 className="text-xl text-[#C5A880] font-light" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Live Shared Analytics</h3>
+                    <p className="text-white/50 text-xs">Synced in real-time across all visitor devices worldwide via Upstash Redis.</p>
+                  </div>
+                  <button
+                    onClick={() => fetchSalesData(adminKey)}
+                    className="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white text-xs uppercase tracking-widest font-semibold rounded-xl transition flex items-center gap-2"
+                  >
+                    <span>🔄 Refresh Analytics</span>
+                  </button>
                 </div>
-                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">📦</div>
-              </div>
-              <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] uppercase tracking-widest text-blue-400 mb-1">Total Website Visits</p>
-                  <h3 className="text-3xl font-light text-blue-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{totalVisits} Visits</h3>
-                </div>
-                <div className="w-12 h-12 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-lg">👁️</div>
-              </div>
-            </div>
 
-            {/* Orders History Table */}
-            <div className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
-              <h3 className="text-lg text-[#C5A880] uppercase tracking-wider mb-6 font-medium">Recent Customer Orders</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-white/10 text-[10px] uppercase tracking-widest text-white/50">
-                      <th className="p-4">Date / ID</th>
-                      <th className="p-4">Customer</th>
-                      <th className="p-4">Phone / Address</th>
-                      <th className="p-4">Items Ordered</th>
-                      <th className="p-4 text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5 text-xs">
-                    {orders.length === 0 ? (
-                      <tr>
-                        <td colSpan="5" className="p-8 text-center text-white/40">No orders recorded yet.</td>
-                      </tr>
-                    ) : orders.map((order, index) => (
-                      <tr key={order.id || index} className="hover:bg-white/5 transition">
-                        <td className="p-4">
-                          <p className="text-white font-mono">{order.id}</p>
-                          <p className="text-[10px] text-white/40">{new Date(order.date).toLocaleString()}</p>
-                        </td>
-                        <td className="p-4">
-                          <p className="text-white font-medium">{order.customer}</p>
-                          <p className="text-[10px] text-white/40">{order.email}</p>
-                        </td>
-                        <td className="p-4">
-                          <p className="text-white">{order.phone}</p>
-                          <p className="text-[10px] text-white/60">{order.address}</p>
-                        </td>
-                        <td className="p-4">
-                          <div className="space-y-2">
-                            {order.items.map((it, idx) => {
-                              const itemObj = typeof it === 'object' ? it : { title: it, quantity: 1, price: '', image: '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg' };
-                              return (
-                                <div key={idx} className="flex items-center gap-2.5">
-                                  <img
-                                    src={itemObj.image || '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg'}
-                                    alt={itemObj.title}
-                                    className="w-8 h-10 object-cover rounded border border-white/10 shrink-0"
-                                  />
-                                  <div>
-                                    <p className="text-white text-[11px] font-medium">{itemObj.title}</p>
-                                    {itemObj.price && (
-                                      <p className="text-[10px] text-white/50">Qty: {itemObj.quantity} • {itemObj.price} LE</p>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </td>
-                        <td className="p-4 text-right font-semibold text-[#C5A880] text-sm">
-                          {parseFloat(order.total).toFixed(2)} {order.currency}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {salesError && (
+                  <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-4 rounded-xl text-center">
+                    {salesError}
+                  </div>
+                )}
+
+                {/* Sales Stats Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-widest text-[#C5A880] mb-1">Total Revenue</p>
+                      <h3 className="text-3xl font-light text-white" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{stats.totalRevenue.toFixed(2)} LE</h3>
+                    </div>
+                    <div className="w-12 h-12 rounded-full bg-[#C5A880]/10 border border-[#C5A880]/30 flex items-center justify-center text-[#C5A880] text-lg">💰</div>
+                  </div>
+                  <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-widest text-emerald-400 mb-1">Total Orders</p>
+                      <h3 className="text-3xl font-light text-emerald-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{stats.totalOrders} Orders</h3>
+                    </div>
+                    <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">📦</div>
+                  </div>
+                  <div className="bg-[#111] border border-white/10 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-widest text-blue-400 mb-1">Total Website Visits</p>
+                      <h3 className="text-3xl font-light text-blue-400" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{stats.totalVisits} Visits</h3>
+                    </div>
+                    <div className="w-12 h-12 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-lg">👁️</div>
+                  </div>
+                </div>
+
+                {/* Orders History Table */}
+                <div className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
+                  <h3 className="text-lg text-[#C5A880] uppercase tracking-wider mb-6 font-medium">Recent Customer Orders ({orders.length})</h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-white/10 text-[10px] uppercase tracking-widest text-white/50">
+                          <th className="p-4">Date / ID</th>
+                          <th className="p-4">Customer</th>
+                          <th className="p-4">Phone / Address</th>
+                          <th className="p-4">Items Ordered</th>
+                          <th className="p-4">Total</th>
+                          <th className="p-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5 text-xs">
+                        {orders.length === 0 ? (
+                          <tr>
+                            <td colSpan="6" className="p-8 text-center text-white/40">No orders recorded yet.</td>
+                          </tr>
+                        ) : orders.map((order) => (
+                          <tr key={order.id} className="hover:bg-white/5 transition">
+                            <td className="p-4">
+                              <p className="text-white font-mono">{order.id}</p>
+                              <p className="text-[10px] text-white/40">{new Date(order.date).toLocaleString()}</p>
+                            </td>
+                            <td className="p-4">
+                              <p className="text-white font-medium">{order.customer}</p>
+                              <p className="text-[10px] text-white/40">{order.email}</p>
+                            </td>
+                            <td className="p-4">
+                              <p className="text-white">{order.phone}</p>
+                              <p className="text-[10px] text-white/60">{order.address}</p>
+                            </td>
+                            <td className="p-4">
+                              <div className="space-y-2">
+                                {order.items.map((it, idx) => {
+                                  const imgUrl = getItemImage(it);
+                                  return (
+                                    <div key={idx} className="flex items-center gap-2.5">
+                                      <img
+                                        src={imgUrl}
+                                        alt={it.title}
+                                        className="w-8 h-10 object-cover rounded border border-white/10 shrink-0"
+                                      />
+                                      <div>
+                                        <p className="text-white text-[11px] font-medium">{it.title}</p>
+                                        <p className="text-[10px] text-white/50">Qty: {it.quantity} • {it.price} LE</p>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                            <td className="p-4 font-semibold text-[#C5A880] text-sm">
+                              {parseFloat(order.total).toFixed(2)} {order.currency}
+                            </td>
+                            <td className="p-4 text-right">
+                              <button
+                                onClick={() => deleteOrder(order.id)}
+                                className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded text-xs transition"
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
 
@@ -3994,11 +4135,12 @@ export default function SignatureLanding() {
   const [isAdminRoute, setIsAdminRoute] = useState(window.location.hash === '#admin1' || window.location.pathname.includes('admin1'));
 
   useEffect(() => {
-    const visits = parseInt(localStorage.getItem('maison_total_visits') || '0', 10);
-    const sessionKey = sessionStorage.getItem('maison_visited');
-    if (!sessionKey) {
-      localStorage.setItem('maison_total_visits', (visits + 1).toString());
-      sessionStorage.setItem('maison_visited', 'true');
+    if (!window.location.hash.includes('admin') && !window.location.pathname.includes('admin')) {
+      const visitedSession = sessionStorage.getItem('maison_visit_counted');
+      if (!visitedSession) {
+        sessionStorage.setItem('maison_visit_counted', 'true');
+        fetch('/api/visit', { method: 'POST' }).catch(() => {});
+      }
     }
 
     const handleHashChange = () => {
