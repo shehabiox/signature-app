@@ -14,10 +14,8 @@ async function redisCmd(command, ...args) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const adminKey = process.env.ADMIN_KEY;
 
   if (req.method === 'POST') {
     try {
@@ -55,12 +53,6 @@ export default async function handler(req, res) {
       console.error('Create order error:', e);
       return res.status(500).json({ error: e.message });
     }
-  }
-
-  // Protected endpoints
-  const clientKey = req.headers['x-admin-key'];
-  if (!adminKey || clientKey !== adminKey) {
-    return res.status(401).json({ error: 'Unauthorized: Invalid or missing x-admin-key' });
   }
 
   if (req.method === 'GET') {
