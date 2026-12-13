@@ -3094,13 +3094,30 @@ const AdminDashboard = ({ onClose }) => {
   };
 
   const getItemImage = (item) => {
-    if (item.image && !item.image.startsWith('data:') && !item.image.startsWith('blob:')) {
-      return item.image;
+    if (item.image && typeof item.image === 'string' && !item.image.startsWith('data:') && !item.image.startsWith('blob:')) {
+      return item.image.startsWith('/') ? item.image : '/' + item.image;
     }
-    if (item.productId) {
-      const found = products.find(p => p.id === item.productId);
-      if (found && (found.image || found.images?.[0])) {
-        return found.image || found.images[0];
+    if (item.productId && products.length > 0) {
+      const foundById = products.find(p => p.id === item.productId);
+      if (foundById) {
+        const foundImg = foundById.image || (foundById.images && foundById.images[0]);
+        if (foundImg && !foundImg.startsWith('data:') && !foundImg.startsWith('blob:')) {
+          return foundImg.startsWith('/') ? foundImg : '/' + foundImg;
+        }
+      }
+    }
+    if (item.title && products.length > 0) {
+      const normalizeStr = (str) => (str || '').normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+      const targetTitle = normalizeStr(item.title);
+      const foundByTitle = products.find(p => {
+        const pTitle = normalizeStr(p.title);
+        return pTitle === targetTitle || targetTitle.includes(pTitle) || pTitle.includes(targetTitle);
+      });
+      if (foundByTitle) {
+        const foundImg = foundByTitle.image || (foundByTitle.images && foundByTitle.images[0]);
+        if (foundImg && !foundImg.startsWith('data:') && !foundImg.startsWith('blob:')) {
+          return foundImg.startsWith('/') ? foundImg : '/' + foundImg;
+        }
       }
     }
     return '/matching/68dab2ae-6d14-4bae-ae36-4adbcc63afa5.jpg';
