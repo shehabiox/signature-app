@@ -77,7 +77,23 @@ const AnnouncementBar = () => {
 // Header Component
 const Header = ({ cart, setCartOpen, searchOpen, setSearchOpen, onNavigate, currency, setCurrency }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const totalQuantity = cart.reduce((acc, item) => acc + item.quantity, 0);
+
+  useEffect(() => {
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setIsScrolled(window.scrollY > 10);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleItemClick = (e, item) => {
     e.preventDefault();
@@ -87,9 +103,13 @@ const Header = ({ cart, setCartOpen, searchOpen, setSearchOpen, onNavigate, curr
 
   return (
     <>
-      <header className="bg-[#050505]/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-50 transition-all duration-300">
+      <header className={`sticky top-0 z-50 border-b border-white/10 transition-all duration-400 ease-in-out ${
+        isScrolled
+          ? 'bg-transparent backdrop-blur-[8px] [-webkit-backdrop-filter:blur(8px)] shadow-lg'
+          : 'bg-[#050505] shadow-none'
+      }`}>
         <div className="max-w-7xl mx-auto px-6 py-5">
-          <div className="flex items-center justify-between">
+          <div className={`flex items-center justify-between transition-all duration-400 ${isScrolled ? '[&_*]:drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]' : ''}`}>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-2 text-white/80 hover:text-white transition"
