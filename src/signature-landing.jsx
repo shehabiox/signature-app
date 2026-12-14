@@ -841,6 +841,178 @@ const HeroSection = ({ onShopClick, onOpenAllProducts }) => {
   );
 };
 
+// 3D Tilt Card Component for Shop by Brand
+const TiltCard = ({ brand, isSelected, liveCount, onClick }) => {
+  const cardRef = useRef(null);
+  const glareRef = useRef(null);
+  const rafId = useRef(null);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    const glare = glareRef.current;
+    if (!card) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    let bounds = card.getBoundingClientRect();
+    let isInteracting = false;
+
+    const updateBounds = () => {
+      bounds = card.getBoundingClientRect();
+    };
+
+    window.addEventListener('resize', updateBounds, { passive: true });
+    window.addEventListener('scroll', updateBounds, { passive: true });
+
+    let currentRX = 0;
+    let currentRY = 0;
+    let targetRX = 0;
+    let targetRY = 0;
+    let currentScale = 1;
+    let targetScale = 1;
+    let glareX = 50;
+    let glareY = 50;
+    let glareOpacity = 0;
+    let targetGlareOpacity = 0;
+
+    const animate = () => {
+      currentRX += (targetRX - currentRX) * 0.2;
+      currentRY += (targetRY - currentRY) * 0.2;
+      currentScale += (targetScale - currentScale) * 0.2;
+      glareOpacity += (targetGlareOpacity - glareOpacity) * 0.2;
+
+      card.style.transform = `perspective(800px) rotateX(${currentRX.toFixed(2)}deg) rotateY(${currentRY.toFixed(2)}deg) scale(${currentScale.toFixed(3)})`;
+
+      if (glare) {
+        glare.style.background = `radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0) 80%)`;
+        glare.style.opacity = glareOpacity.toFixed(2);
+      }
+
+      if (isInteracting || Math.abs(targetRX - currentRX) > 0.01 || Math.abs(targetRY - currentRY) > 0.01 || Math.abs(targetScale - currentScale) > 0.001 || Math.abs(targetGlareOpacity - glareOpacity) > 0.01) {
+        rafId.current = requestAnimationFrame(animate);
+      } else {
+        rafId.current = null;
+      }
+    };
+
+    const handleMove = (clientX, clientY) => {
+      const x = clientX - bounds.left;
+      const y = clientY - bounds.top;
+
+      const centerX = bounds.width / 2;
+      const centerY = bounds.height / 2;
+
+      const relX = (x - centerX) / centerX;
+      const relY = (y - centerY) / centerY;
+
+      targetRX = -relY * 12;
+      targetRY = relX * 12;
+      targetScale = 1.04;
+
+      glareX = (x / bounds.width) * 100;
+      glareY = (y / bounds.height) * 100;
+      targetGlareOpacity = 1;
+
+      if (!rafId.current) {
+        rafId.current = requestAnimationFrame(animate);
+      }
+    };
+
+    const handleMouseMove = (e) => {
+      isInteracting = true;
+      handleMove(e.clientX, e.clientY);
+    };
+
+    const handleMouseLeave = () => {
+      isInteracting = false;
+      targetRX = 0;
+      targetRY = 0;
+      targetScale = 1;
+      targetGlareOpacity = 0;
+      if (!rafId.current) {
+        rafId.current = requestAnimationFrame(animate);
+      }
+    };
+
+    const handleTouchStart = (e) => {
+      isInteracting = true;
+      updateBounds();
+      if (e.touches && e.touches[0]) {
+        handleMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      if (e.touches && e.touches[0]) {
+        handleMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+
+    const handleTouchEnd = () => {
+      isInteracting = false;
+      targetRX = 0;
+      targetRY = 0;
+      targetScale = 1;
+      targetGlareOpacity = 0;
+      if (!rafId.current) {
+        rafId.current = requestAnimationFrame(animate);
+      }
+    };
+
+    card.addEventListener('mousemove', handleMouseMove);
+    card.addEventListener('mouseleave', handleMouseLeave);
+    card.addEventListener('touchstart', handleTouchStart, { passive: true });
+    card.addEventListener('touchmove', handleTouchMove, { passive: true });
+    card.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    return () => {
+      window.removeEventListener('resize', updateBounds);
+      window.removeEventListener('scroll', updateBounds);
+      card.removeEventListener('mousemove', handleMouseMove);
+      card.removeEventListener('mouseleave', handleMouseLeave);
+      card.removeEventListener('touchstart', handleTouchStart);
+      card.removeEventListener('touchmove', handleTouchMove);
+      card.removeEventListener('touchend', handleTouchEnd);
+      if (rafId.current) cancelAnimationFrame(rafId.current);
+    };
+  }, []);
+
+  return (
+    <button
+      ref={cardRef}
+      onClick={onClick}
+      style={{
+        transformStyle: 'preserve-3d',
+        transition: 'transform 400ms cubic-bezier(0.03, 0.98, 0.52, 0.99), border-color 0.3s, box-shadow 0.3s'
+      }}
+      className={`group relative aspect-[4/3] backdrop-blur-md border rounded overflow-hidden p-0 flex flex-col items-center justify-center cursor-pointer ${
+        isSelected ? 'border-[#C5A880] ring-2 ring-[#C5A880]/50 shadow-2xl' : 'border-white/10 hover:border-[#C5A880]/50'
+      }`}
+    >
+      <img
+        src={brand.logo}
+        alt={brand.name}
+        loading="eager"
+        fetchPriority="high"
+        className="absolute inset-0 w-full h-full object-cover z-0 transition-transform duration-500 group-hover:scale-105"
+        style={{ transform: 'translateZ(0px)' }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10 pointer-events-none" />
+      <div
+        ref={glareRef}
+        className="absolute inset-0 z-20 pointer-events-none transition-opacity duration-300 rounded"
+        style={{ opacity: 0 }}
+      />
+      <div className="relative z-30 flex items-center justify-center pb-3 w-full mt-auto" style={{ transform: 'translateZ(30px)' }}>
+        <span className="text-[#C5A880] text-xs font-medium tracking-[0.2em] uppercase bg-black/60 px-3 py-1 rounded-full border border-white/10 backdrop-blur-sm shadow-lg">
+          {liveCount} {liveCount === 1 ? 'Piece' : 'Pieces'}
+        </span>
+      </div>
+    </button>
+  );
+};
+
 // Brand Filter Section
 const BrandFilterSection = ({ selectedBrand, onBrandSelect, products = [] }) => {
   const getBrandCount = (brandName) => {
@@ -870,29 +1042,13 @@ const BrandFilterSection = ({ selectedBrand, onBrandSelect, products = [] }) => 
             const isSelected = selectedBrand?.name === brand.name;
             const liveCount = products.length > 0 ? getBrandCount(brand.name) : brand.count;
             return (
-              <motion.button
+              <TiltCard
                 key={brand.name}
+                brand={brand}
+                isSelected={isSelected}
+                liveCount={liveCount}
                 onClick={() => onBrandSelect(brand)}
-                whileHover={{ scale: 1.02, y: -4 }}
-                whileTap={{ scale: 0.98 }}
-                className={`group relative aspect-[4/3] backdrop-blur-md border rounded transition-all overflow-hidden p-0 flex flex-col items-center justify-center ${
-                  isSelected ? 'border-[#C5A880] ring-2 ring-[#C5A880]/50 shadow-2xl' : 'border-white/10 hover:border-[#C5A880]/50'
-                }`}
-              >
-                <img
-                  src={brand.logo}
-                  alt={brand.name}
-                  loading="eager"
-                  fetchPriority="high"
-                  className="absolute inset-0 w-full h-full object-cover z-0 group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10" />
-                <div className="relative z-20 flex items-center justify-center pb-3 w-full mt-auto">
-                  <span className="text-[#C5A880] text-xs font-medium tracking-[0.2em] uppercase bg-black/60 px-3 py-1 rounded-full border border-white/10 backdrop-blur-sm">
-                    {liveCount} {liveCount === 1 ? 'Piece' : 'Pieces'}
-                  </span>
-                </div>
-              </motion.button>
+              />
             );
           })}
         </div>
