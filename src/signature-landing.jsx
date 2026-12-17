@@ -12,6 +12,9 @@ const MagneticButton = ({ children, className, onClick, href }) => {
   const mouseY = useSpring(y, { stiffness: 120, damping: 12 });
 
   useEffect(() => {
+    const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!hasFinePointer) return;
+
     const handleMouseMove = (e) => {
       const btn = btnRef.current;
       if (!btn) return;
@@ -41,10 +44,13 @@ const MagneticButton = ({ children, className, onClick, href }) => {
   }, [x, y]);
 
   const handleMouseLeave = () => {
+    const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!hasFinePointer) return;
     x.set(0);
     y.set(0);
   };
 
+  const hasFinePointer = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const Component = href ? motion.a : motion.button;
 
   return (
@@ -53,7 +59,7 @@ const MagneticButton = ({ children, className, onClick, href }) => {
       href={href}
       onClick={onClick}
       onMouseLeave={handleMouseLeave}
-      style={{ x: mouseX, y: mouseY, display: 'inline-block' }}
+      style={hasFinePointer ? { x: mouseX, y: mouseY, display: 'inline-block' } : { display: 'inline-block' }}
       whileTap={{ scale: 0.95 }}
       className={className}
     >
