@@ -1705,14 +1705,20 @@ const ShopByCollection = ({ selectedBrand, addToCart, onQuickView }) => {
 const FindYourPerfectTie = ({ addToCart, onQuickView }) => {
   const { formatPrice } = useCurrency();
   const [modalOpen, setModalOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [selectedTieIndex, setSelectedTieIndex] = useState(0);
   const [activeMatchingIndex, setActiveMatchingIndex] = useState(0);
+  const [touchStartX, setTouchStartX] = useState(0);
 
-  // Preload thumbs for instant rendering in modal
+  // Preload thumbs and look images for instant rendering
   useEffect(() => {
     matchingTies.forEach(tie => {
       const thumb = new Image();
       thumb.src = tie.thumbImage || tie.tieImage;
+      tie.matchingLooks?.forEach(look => {
+        const lookImg = new Image();
+        lookImg.src = look.image;
+      });
     });
   }, []);
 
@@ -1933,184 +1939,329 @@ const FindYourPerfectTie = ({ addToCart, onQuickView }) => {
   const safeMatchingIndex = Math.min(activeMatchingIndex, (currentTie.matchingLooks?.length || 1) - 1);
   const currentLook = currentTie.matchingLooks?.[safeMatchingIndex] || currentTie.matchingLooks?.[0] || { label: 'Look', image: currentTie.tieImage };
 
+  const [sheetBrandFilter, setSheetBrandFilter] = useState('ALL');
+  const brandsList = ['ALL', ...new Set(matchingTies.map(t => t.title.split(' - ')[0].trim()))];
+  const filteredTies = sheetBrandFilter === 'ALL'
+    ? matchingTies
+    : matchingTies.filter(t => t.title.toUpperCase().includes(sheetBrandFilter.toUpperCase()) || t.name.toUpperCase().includes(sheetBrandFilter.toUpperCase()));
+
+  const handleTouchStart = (e) => {
+    if (e.touches && e.touches[0]) {
+      setTouchStartX(e.touches[0].clientX);
+    }
+  };
+
+  const handleTouchEnd = (e) => {
+    if (!e.changedTouches || !e.changedTouches[0]) return;
+    const touchEndX = e.changedTouches[0].clientX;
+    const diff = touchStartX - touchEndX;
+    const threshold = 50;
+
+    if (Math.abs(diff) > threshold) {
+      const totalLooks = currentTie.matchingLooks?.length || 1;
+      if (diff > 0) {
+        setActiveMatchingIndex((safeMatchingIndex + 1) % totalLooks);
+      } else {
+        setActiveMatchingIndex((safeMatchingIndex - 1 + totalLooks) % totalLooks);
+      }
+    }
+  };
+
   return (
-    <section id="find-tie" className="relative py-28 px-6 bg-[#070707] border-t border-b border-white/10 overflow-hidden text-center">
-      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-[#0a0a0a]/90 to-black/90 z-0" />
-
-      <div className="relative z-10 max-w-6xl mx-auto">
-        <p className="text-xs uppercase tracking-[0.4em] text-[#C5A880] mb-3 font-medium">SIGNATURE PERSONAL STYLING</p>
-        <h2
-          className="text-4xl md:text-6xl text-white font-light tracking-[0.15em] mb-4"
-          style={{ fontFamily: "'Cormorant Garamond', serif" }}
-        >
-          FIND YOUR PERFECT TIE
-        </h2>
-        <p className="text-white/60 text-xs md:text-sm tracking-wide max-w-xl mx-auto mb-12 leading-relaxed">
-          Select a tie to discover its perfect matching suit combinations and styling harmony.
-        </p>
-
-        {/* Single "Choose a Tie" Button */}
-        <div className="mb-16">
-          <MagneticButton
-            onClick={() => setModalOpen(true)}
-            className="px-10 py-5 bg-[#C5A880] text-black font-semibold uppercase tracking-[0.25em] text-xs rounded-full shadow-2xl hover:bg-[#b3976f] transition-colors flex items-center justify-center mx-auto"
+    <section id="find-tie" className="relative bg-[#070707] border-t border-b border-white/10 overflow-hidden text-center">
+      {/* ==================== DESKTOP VIEW (hidden md:block) ==================== */}
+      <div className="hidden md:block py-28 px-6 relative z-10 max-w-6xl mx-auto">
+        <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-[#0a0a0a]/90 to-black/90 z-0 pointer-events-none" />
+        <div className="relative z-10">
+          <p className="text-xs uppercase tracking-[0.4em] text-[#C5A880] mb-3 font-medium">SIGNATURE PERSONAL STYLING</p>
+          <h2
+            className="text-4xl md:text-6xl text-white font-light tracking-[0.15em] mb-4"
+            style={{ fontFamily: "'Cormorant Garamond', serif" }}
           >
-            <span>Choose a Tie</span>
-          </MagneticButton>
-        </div>
+            FIND YOUR PERFECT TIE
+          </h2>
+          <p className="text-white/60 text-xs md:text-sm tracking-wide max-w-xl mx-auto mb-12 leading-relaxed">
+            Select a tie to discover its perfect matching suit combinations and styling harmony.
+          </p>
 
-        {/* Showcase: Matching Suit Photos (Left) + Selected Tie (Right) */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center max-w-6xl mx-auto text-left">
-          {/* Left: Matching Suit Combination with Suit Color Buttons */}
-          <div className="md:col-span-6 bg-[#111111] border border-white/10 rounded-2xl overflow-hidden shadow-2xl p-8 flex flex-col justify-between">
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h4 className="text-xs uppercase tracking-[0.2em] text-[#C5A880] font-medium">Matching Suit Combination</h4>
-                <span className="text-[10px] text-white/55 tracking-widest uppercase">
-                  {currentLook.label}
-                </span>
-              </div>
-
-              <div className="relative aspect-[3/4] overflow-hidden rounded-xl mb-6 bg-black/40 border border-white/10 shadow-lg">
-                <img
-                  key={currentLook.image}
-                  src={currentLook.image}
-                  alt={currentLook.label}
-                  loading="eager"
-                  fetchPriority="high"
-                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-
-              {/* Suit Color / Look Buttons */}
-              <div className="flex flex-wrap gap-2 mb-4">
-                {currentTie.matchingLooks.map((look, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveMatchingIndex(idx)}
-                    className={`px-3.5 py-2 rounded-lg text-xs tracking-wider uppercase transition-all ${
-                      safeMatchingIndex === idx
-                        ? 'bg-[#C5A880] text-black font-semibold shadow-lg'
-                        : 'bg-white/5 text-white/70 border border-white/15 hover:bg-white/15 hover:text-white'
-                    }`}
-                  >
-                    {look.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-white/10 flex justify-between items-center text-white/60 text-xs tracking-wider">
-              <span>Curated Styling Harmony</span>
-              <span className="text-[#C5A880]">Maison Signature</span>
-            </div>
+          <div className="mb-16">
+            <MagneticButton
+              onClick={() => setModalOpen(true)}
+              className="px-10 py-5 bg-[#C5A880] text-black font-semibold uppercase tracking-[0.25em] text-xs rounded-full shadow-2xl hover:bg-[#b3976f] transition-colors flex items-center justify-center mx-auto"
+            >
+              <span>Choose a Tie</span>
+            </MagneticButton>
           </div>
 
-          {/* Right: Selected Tie Window */}
-          <div className="md:col-span-6 bg-[#111111] border border-white/10 rounded-2xl overflow-hidden shadow-2xl p-8 flex flex-col justify-between">
-            <div>
-              <div className="relative aspect-[3/4] overflow-hidden rounded-xl mb-6 bg-black/40 border border-white/10 shadow-lg">
-                <img
-                  key={currentTie.tieImage}
-                  src={currentTie.tieImage}
-                  alt={currentTie.title}
-                  loading="eager"
-                  fetchPriority="high"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15 text-[10px] text-[#C5A880] uppercase tracking-widest">
-                  Selected Tie
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center max-w-6xl mx-auto text-left">
+            <div className="md:col-span-6 bg-[#111111] border border-white/10 rounded-2xl overflow-hidden shadow-2xl p-8 flex flex-col justify-between">
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h4 className="text-xs uppercase tracking-[0.2em] text-[#C5A880] font-medium">Matching Suit Combination</h4>
+                  <span className="text-[10px] text-white/55 tracking-widest uppercase">
+                    {currentLook.label}
+                  </span>
+                </div>
+
+                <div className="relative aspect-[3/4] overflow-hidden rounded-xl mb-6 bg-black/40 border border-white/10 shadow-lg">
+                  <img
+                    key={currentLook.image}
+                    src={currentLook.image}
+                    alt={currentLook.label}
+                    loading="eager"
+                    fetchPriority="high"
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {currentTie.matchingLooks.map((look, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setActiveMatchingIndex(idx)}
+                      className={`px-3.5 py-2 rounded-lg text-xs tracking-wider uppercase transition-all ${
+                        safeMatchingIndex === idx
+                          ? 'bg-[#C5A880] text-black font-semibold shadow-lg'
+                          : 'bg-white/5 text-white/70 border border-white/15 hover:bg-white/15 hover:text-white'
+                      }`}
+                    >
+                      {look.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <h3 className="text-xl text-white font-light tracking-wide mb-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                {currentTie.title}
-              </h3>
+
+              <div className="pt-4 border-t border-white/10 flex justify-between items-center text-white/60 text-xs tracking-wider">
+                <span>Curated Styling Harmony</span>
+                <span className="text-[#C5A880]">Maison Signature</span>
+              </div>
             </div>
-            <div className="flex justify-between items-center mt-6 pt-6 border-t border-white/10">
-              <span className="text-[#C5A880] font-light text-lg tracking-wider">{formatPrice(currentTie.price)}</span>
-              <button
-                onClick={() => addToCart({
-                  id: 'MATCH-TIE-' + selectedTieIndex,
-                  variantId: 'gid://shopify/ProductVariant/MATCH-TIE-' + selectedTieIndex,
-                  title: currentTie.title,
-                  brand: currentTie.title.split(' - ')[0],
-                  price: currentTie.price,
-                  currency: currentTie.currency,
-                  image: currentTie.tieImage,
-                  quantity: 1
-                })}
-                className="px-8 py-3.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded-lg hover:bg-[#b3976f] transition shadow-lg"
-              >
-                Add to Cart
-              </button>
+
+            <div className="md:col-span-6 bg-[#111111] border border-white/10 rounded-2xl overflow-hidden shadow-2xl p-8 flex flex-col justify-between">
+              <div>
+                <div className="relative aspect-[3/4] overflow-hidden rounded-xl mb-6 bg-black/40 border border-white/10 shadow-lg">
+                  <img
+                    key={currentTie.tieImage}
+                    src={currentTie.tieImage}
+                    alt={currentTie.title}
+                    loading="eager"
+                    fetchPriority="high"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15 text-[10px] text-[#C5A880] uppercase tracking-widest">
+                    Selected Tie
+                  </div>
+                </div>
+                <h3 className="text-xl text-white font-light tracking-wide mb-2" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                  {currentTie.title}
+                </h3>
+              </div>
+              <div className="flex justify-between items-center mt-6 pt-6 border-t border-white/10">
+                <span className="text-[#C5A880] font-light text-lg tracking-wider">{formatPrice(currentTie.price)}</span>
+                <button
+                  onClick={() => addToCart({
+                    id: 'MATCH-TIE-' + selectedTieIndex,
+                    variantId: 'gid://shopify/ProductVariant/MATCH-TIE-' + selectedTieIndex,
+                    title: currentTie.title,
+                    brand: currentTie.title.split(' - ')[0],
+                    price: currentTie.price,
+                    currency: currentTie.currency,
+                    image: currentTie.tieImage,
+                    quantity: 1
+                  })}
+                  className="px-8 py-3.5 bg-[#C5A880] text-black font-semibold text-xs tracking-widest uppercase rounded-lg hover:bg-[#b3976f] transition shadow-lg min-h-[44px]"
+                >
+                  Add to Cart
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Popup Modal for Choosing a Tie */}
+      {/* ==================== MOBILE SINGLE-SCREEN VIEW (md:hidden) ==================== */}
+      <div
+        className="md:hidden flex flex-col h-[calc(100dvh-70px)] max-h-[calc(100dvh-70px)] bg-[#070707] overflow-hidden pb-[env(safe-area-inset-bottom)] relative"
+      >
+        {/* Top Compact Tie Bar */}
+        <div className="flex-shrink-0 h-16 px-4 bg-[#111111] border-b border-white/10 flex items-center justify-between gap-3 z-20">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              onClick={() => setLightboxOpen(true)}
+              className="w-10 h-10 rounded-lg overflow-hidden border border-[#C5A880]/40 flex-shrink-0 cursor-pointer bg-black"
+            >
+              <img src={currentTie.thumbImage || currentTie.tieImage} alt="" className="w-full h-full object-cover" />
+            </div>
+            <div className="min-w-0 text-left">
+              <p className="text-[10px] text-[#C5A880] uppercase tracking-wider font-medium">Selected Tie</p>
+              <h4 className="text-xs text-white line-clamp-2 leading-tight font-light">{currentTie.title}</h4>
+            </div>
+          </div>
+          <button
+            onClick={() => setModalOpen(true)}
+            className="flex-shrink-0 min-h-[44px] px-3 py-2 bg-white/5 border border-white/15 text-[#C5A880] text-[10px] uppercase tracking-wider rounded-lg font-medium active:scale-95 transition flex items-center justify-center"
+          >
+            Change tie
+          </button>
+        </div>
+
+        {/* Middle Stage: Suit Image */}
+        <div
+          className="flex-1 min-h-0 relative overflow-hidden bg-black flex flex-col justify-end p-4 select-none"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <img
+            key={currentLook.image}
+            src={currentLook.image}
+            alt={currentLook.label}
+            loading="eager"
+            fetchPriority="high"
+            className="absolute inset-0 w-full h-full object-cover object-[center_30%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 pointer-events-none" />
+
+          {/* Look Chips Overlay */}
+          <div className="relative z-20 mb-2 flex items-center justify-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15 mx-auto max-w-full overflow-x-auto">
+            {currentTie.matchingLooks.map((look, idx) => (
+              <button
+                key={idx}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveMatchingIndex(idx);
+                }}
+                className={`min-h-[44px] px-3 py-1.5 rounded-full text-[10px] tracking-wider uppercase transition-all flex items-center justify-center ${
+                  safeMatchingIndex === idx
+                    ? 'bg-[#C5A880] text-black font-semibold shadow-lg'
+                    : 'text-white/80 hover:text-white'
+                }`}
+              >
+                {look.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom Action Bar */}
+        <div className="flex-shrink-0 bg-[#111111] border-t border-white/10 p-3.5 flex items-center justify-between gap-4 z-20">
+          <div className="text-left">
+            <p className="text-[10px] text-white/50 uppercase tracking-widest">Price</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-base text-[#C5A880] font-light tracking-wide">{formatPrice(currentTie.price)}</span>
+            </div>
+          </div>
+          <button
+            onClick={() => addToCart({
+              id: 'MATCH-TIE-' + selectedTieIndex,
+              variantId: 'gid://shopify/ProductVariant/MATCH-TIE-' + selectedTieIndex,
+              title: currentTie.title,
+              brand: currentTie.title.split(' - ')[0],
+              price: currentTie.price,
+              currency: currentTie.currency,
+              image: currentTie.tieImage,
+              quantity: 1
+            })}
+            className="flex-1 min-h-[48px] px-6 bg-[#C5A880] text-black font-semibold text-xs tracking-[0.2em] uppercase rounded-xl flex items-center justify-center shadow-lg active:scale-95 transition"
+          >
+            Add to Cart
+          </button>
+        </div>
+      </div>
+
+      {/* ==================== LIGHTBOX MODAL ==================== */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <div className="relative max-w-md w-full aspect-[3/4] bg-[#111] rounded-2xl overflow-hidden border border-white/20">
+            <button
+              onClick={() => setLightboxOpen(false)}
+              className="absolute top-4 right-4 z-20 text-white bg-black/70 p-3 rounded-full min-h-[44px] min-w-[44px] flex items-center justify-center border border-white/20"
+            >
+              <X size={20} />
+            </button>
+            <img src={currentTie.tieImage} alt="" className="w-full h-full object-contain" />
+          </div>
+        </div>
+      )}
+
+      {/* ==================== BOTTOM SHEET / MODAL ==================== */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-3 md:p-8"
+          className="fixed inset-0 z-50 bg-black/90 flex items-end md:items-center justify-center p-0 md:p-8"
           onClick={() => setModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#0e0e0e] border border-[#C5A880]/30 rounded-3xl max-w-5xl w-full max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden"
+            className="bg-[#0e0e0e] border-t md:border border-[#C5A880]/30 rounded-t-3xl md:rounded-3xl w-full md:max-w-5xl h-[75vh] md:max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden"
           >
             <div className="flex justify-between items-center px-6 py-5 border-b border-white/10 bg-[#121212] flex-shrink-0">
-              <div>
+              <div className="text-left">
                 <p className="text-[10px] uppercase tracking-[0.3em] text-[#C5A880] mb-1 font-medium">CURATED SELECTION</p>
-                <h3 className="text-xl md:text-2xl text-white tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                  CHOOSE A TIE <span className="text-[#C5A880] text-sm">({matchingTies.length} Masterpieces)</span>
+                <h3 className="text-lg md:text-2xl text-white tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                  CHOOSE A TIE <span className="text-[#C5A880] text-xs">({matchingTies.length} Masterpieces)</span>
                 </h3>
               </div>
               <button
                 onClick={() => setModalOpen(false)}
-                className="text-white/70 hover:text-white bg-white/5 hover:bg-white/15 p-2.5 rounded-full transition border border-white/10 flex-shrink-0"
+                className="text-white/70 hover:text-white bg-white/5 hover:bg-white/15 p-2.5 rounded-full min-h-[44px] min-w-[44px] flex items-center justify-center transition border border-white/10 flex-shrink-0"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <div
-              className="p-6 md:p-8 overflow-y-auto flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 scrollbar-thin scrollbar-thumb-[#C5A880]/40 scrollbar-track-transparent"
-            >
-              {matchingTies.map((tie, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => {
-                    setSelectedTieIndex(idx);
-                    setModalOpen(false);
-                  }}
-                  className={`group bg-[#161616] border rounded-2xl p-3.5 cursor-pointer transition-colors duration-200 hover:border-[#C5A880] ${
-                    selectedTieIndex === idx ? 'border-[#C5A880] bg-[#1a1a1a] ring-2 ring-[#C5A880]/50 shadow-lg' : 'border-white/10'
+            <div className="flex items-center gap-2 px-6 py-3 border-b border-white/10 bg-[#0c0c0c] overflow-x-auto flex-shrink-0">
+              {brandsList.map((brand) => (
+                <button
+                  key={brand}
+                  onClick={() => setSheetBrandFilter(brand)}
+                  className={`min-h-[44px] px-4 py-2 rounded-lg text-xs tracking-wider uppercase transition-all flex-shrink-0 flex items-center justify-center ${
+                    sheetBrandFilter === brand
+                      ? 'bg-[#C5A880] text-black font-semibold shadow-md'
+                      : 'bg-white/5 text-white/70 border border-white/10 hover:bg-white/15 hover:text-white'
                   }`}
                 >
-                  <div className="aspect-[3/4] rounded-xl overflow-hidden mb-3 bg-[#111111] border border-white/10">
-                    <img
-                      src={tie.thumbImage || tie.tieImage}
-                      alt={tie.name}
-                      loading="eager"
-                      decoding="async"
-                      width="200"
-                      height="266"
-                      onError={(e) => {
-                        if (!e.target.dataset.triedFallback) {
-                          e.target.dataset.triedFallback = 'true';
-                          e.target.src = tie.tieImage;
-                        }
-                      }}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                  <h4 className="text-xs text-white font-light tracking-wide truncate group-hover:text-[#C5A880] transition-colors">{tie.name}</h4>
-                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
-                    <span className="text-[10px] text-[#C5A880] tracking-wider uppercase font-medium">Select Tie</span>
-                    <span className="text-[11px] text-white font-semibold">{formatPrice(tie.price)}</span>
-                  </div>
-                </div>
+                  {brand}
+                </button>
               ))}
+            </div>
+
+            <div
+              className="p-4 md:p-8 overflow-y-auto flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"
+            >
+              {filteredTies.map((tie, idx) => {
+                const originalIndex = matchingTies.indexOf(tie);
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => {
+                      setSelectedTieIndex(originalIndex);
+                      setModalOpen(false);
+                    }}
+                    className={`group bg-[#161616] border rounded-2xl p-3.5 cursor-pointer transition-colors duration-200 hover:border-[#C5A880] text-left ${
+                      selectedTieIndex === originalIndex ? 'border-[#C5A880] bg-[#1a1a1a] ring-2 ring-[#C5A880]/50 shadow-lg' : 'border-white/10'
+                    }`}
+                  >
+                    <div className="aspect-[3/4] rounded-xl overflow-hidden mb-3 bg-[#111111] border border-white/10">
+                      <img
+                        src={tie.thumbImage || tie.tieImage}
+                        alt={tie.name}
+                        loading="eager"
+                        decoding="async"
+                        width="200"
+                        height="266"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <h4 className="text-xs text-white font-light tracking-wide truncate group-hover:text-[#C5A880] transition-colors">{tie.name}</h4>
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
+                      <span className="text-[10px] text-[#C5A880] tracking-wider uppercase font-medium">Select</span>
+                      <span className="text-[11px] text-white font-semibold">{formatPrice(tie.price)}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
