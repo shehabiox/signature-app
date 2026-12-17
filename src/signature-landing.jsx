@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motion';
-import { Search, User, ShoppingBag, ChevronLeft, ChevronRight, MessageCircle, X, Menu, Trash2 } from 'lucide-react';
+import { Search, User, ShoppingBag, ChevronLeft, ChevronRight, MessageCircle, X, Menu, Trash2, Phone } from 'lucide-react';
 import './index.css';
 
 const MagneticButton = ({ children, className, onClick, href }) => {
@@ -2899,38 +2899,13 @@ const VipTestimonialsSection = () => {
   );
 };
 
-const FloatingContactWidget = () => {
+const FloatingContactWidget = ({ isHidden }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [hasActiveOverlay, setHasActiveOverlay] = useState(false);
 
-  useEffect(() => {
-    const checkOverlays = () => {
-      // Check if any modal, sheet, drawer, backdrop, cart, search, mobile menu, quick view, or cookie banner is present in DOM
-      const overlays = document.querySelectorAll(
-        '.fixed.inset-0, [role="dialog"], .backdrop-blur, .bg-black\\/90, .bg-black\\/95, .bg-black\\/85, .bg-black\\/80, #cookie-banner'
-      );
-      const isAnyOpen = Array.from(overlays).some(el => {
-        if (el.contains(document.getElementById('floating-contact-widget'))) return false;
-        const style = window.getComputedStyle(el);
-        return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.05;
-      });
-      setHasActiveOverlay(isAnyOpen);
-    };
-
-    const observer = new MutationObserver(checkOverlays);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    const interval = setInterval(checkOverlays, 200);
-
-    return () => {
-      observer.disconnect();
-      clearInterval(interval);
-    };
-  }, []);
-
-  if (hasActiveOverlay) return null;
+  if (isHidden) return null;
 
   return (
-    <div id="floating-contact-widget" className="fixed bottom-6 right-6 z-40 md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div className="fixed bottom-6 right-6 z-40 md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -4847,7 +4822,10 @@ export default function SignatureLanding() {
         onClose={() => setAiConciergeOpen(false)}
         addToCart={addToCart}
       />
-      <FloatingContactWidget />
+      {(() => {
+        const isAnyModalOpen = cartOpen || searchOpen || allProductsModalOpen || Boolean(quickViewProduct) || aiConciergeOpen || journalOpen || contactOpen || termsOpen || privacyOpen || caseStudiesOpen || thankYouOpen;
+        return <FloatingContactWidget isHidden={isAnyModalOpen} />;
+      })()}
       </div>
     </CurrencyContext.Provider>
   );
