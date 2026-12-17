@@ -3,6 +3,8 @@ import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motio
 import { Search, User, ShoppingBag, ChevronLeft, ChevronRight, MessageCircle, X, Menu, Trash2, Phone } from 'lucide-react';
 import './index.css';
 
+// Maison Signature Luxury Storefront — Fully optimized for PC and Mobile
+
 const MagneticButton = ({ children, className, onClick, href }) => {
   const btnRef = useRef(null);
   const x = useMotionValue(0);
