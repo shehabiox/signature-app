@@ -2212,12 +2212,12 @@ const FindYourPerfectTie = ({ addToCart, onQuickView, onModalChange }) => {
       {/* ==================== BOTTOM SHEET / MODAL ==================== */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black md:bg-black/90 flex flex-col pt-0 md:pt-8 pb-0 md:pb-8 px-0 md:px-8"
+          className="fixed inset-0 z-50 bg-black md:bg-black/90 flex flex-col md:items-center md:justify-center pt-0 md:pt-8 pb-0 md:pb-8 px-0 md:px-8"
           onClick={() => setModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#0e0e0e] md:border md:border-[#C5A880]/30 rounded-none md:rounded-3xl w-full md:max-w-5xl h-[100dvh] md:max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden"
+            className="bg-[#0e0e0e] md:border md:border-[#C5A880]/30 rounded-none md:rounded-3xl w-full md:max-w-5xl h-[100dvh] md:h-auto md:max-h-[85vh] flex flex-col shadow-2xl relative overflow-hidden"
           >
             <div className="flex justify-between items-center px-4 py-3 md:px-6 md:py-5 border-b border-white/10 bg-[#121212] flex-shrink-0">
               <div className="text-left">
@@ -2637,12 +2637,12 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 bg-black md:bg-black/90 flex flex-col pt-0 md:pt-12 pb-0 md:pb-12 px-0 md:px-12"
+        className="fixed inset-0 z-50 bg-black md:bg-black/90 flex flex-col md:items-center md:justify-center pt-0 md:pt-12 pb-0 md:pb-12 px-0 md:px-12"
         onClick={onClose}
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="bg-[#0e0e0e] md:border md:border-[#C5A880]/40 rounded-none md:rounded-3xl max-w-6xl w-full mx-auto flex flex-col shadow-2xl relative overflow-hidden h-[100dvh] md:max-h-[90vh]"
+          className="bg-[#0e0e0e] md:border md:border-[#C5A880]/40 rounded-none md:rounded-3xl max-w-6xl w-full mx-auto flex flex-col shadow-2xl relative overflow-hidden h-[100dvh] md:h-auto md:max-h-[90vh]"
           style={{ willChange: 'transform', transform: 'translate3d(0,0,0)' }}
         >
           <div className="flex justify-between items-center px-4 py-3 md:px-8 md:py-6 border-b border-white/10 bg-[#121212] flex-shrink-0">
