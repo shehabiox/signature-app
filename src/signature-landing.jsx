@@ -2577,7 +2577,11 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
   const [visibleCount, setVisibleCount] = useState(16);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      document.body.style.overflow = '';
+      return;
+    }
+    document.body.style.overflow = 'hidden';
     async function fetchAll() {
       try {
         const res = await fetch(`/products.json?t=${Date.now()}`);
@@ -2588,6 +2592,9 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
       }
     }
     fetchAll();
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -2608,34 +2615,34 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 bg-black/90 flex flex-col pt-12 pb-12 px-4 md:px-12"
+        className="fixed inset-0 z-50 bg-black md:bg-black/90 flex flex-col pt-0 md:pt-12 pb-0 md:pb-12 px-0 md:px-12"
         onClick={onClose}
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="bg-[#0e0e0e] border border-[#C5A880]/40 rounded-3xl max-w-6xl w-full mx-auto flex flex-col shadow-2xl relative overflow-hidden max-h-[90vh]"
+          className="bg-[#0e0e0e] md:border md:border-[#C5A880]/40 rounded-none md:rounded-3xl max-w-6xl w-full mx-auto flex flex-col shadow-2xl relative overflow-hidden h-[100dvh] md:max-h-[90vh]"
           style={{ willChange: 'transform', transform: 'translate3d(0,0,0)' }}
         >
-          <div className="flex justify-between items-center px-8 py-6 border-b border-white/10 bg-[#121212] flex-shrink-0">
+          <div className="flex justify-between items-center px-4 py-3 md:px-8 md:py-6 border-b border-white/10 bg-[#121212] flex-shrink-0">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.4em] text-[#C5A880] mb-1 font-medium">COMPLETE MAISON ARCHIVE</p>
-              <h3 className="text-2xl text-white tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+              <p className="hidden md:block text-[10px] uppercase tracking-[0.4em] text-[#C5A880] mb-1 font-medium">COMPLETE MAISON ARCHIVE</p>
+              <h3 className="text-lg md:text-2xl text-white tracking-wide" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
                 All Luxury Ties Arranged by Brand
               </h3>
             </div>
             <button
               onClick={onClose}
-              className="text-white/70 hover:text-white bg-white/5 hover:bg-white/15 p-2.5 rounded-full transition border border-white/10 flex-shrink-0"
+              className="text-white/70 hover:text-white bg-white/5 hover:bg-white/15 p-2 md:p-2.5 rounded-full transition border border-white/10 flex-shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
             >
               <X size={20} />
             </button>
           </div>
 
           {/* Brand Filter Tabs */}
-          <div className="flex gap-2 px-8 py-3 bg-[#161616] border-b border-white/10 overflow-x-auto scrollbar-none flex-shrink-0" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <div className="sticky top-0 z-20 flex gap-2 px-4 md:px-8 py-3 bg-[#161616] border-b border-white/10 overflow-x-auto scrollbar-none flex-shrink-0 shadow-md" style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <button
               onClick={() => setActiveBrandFilter('ALL')}
-              className={`px-4 py-1.5 rounded-full text-xs tracking-wider uppercase whitespace-nowrap transition ${
+              className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs tracking-wider uppercase whitespace-nowrap transition flex items-center justify-center cursor-pointer ${
                 activeBrandFilter === 'ALL' ? 'bg-[#C5A880] text-black font-semibold' : 'bg-white/5 text-white/70 hover:bg-white/10'
               }`}
             >
@@ -2645,7 +2652,7 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
               <button
                 key={b.name}
                 onClick={() => setActiveBrandFilter(b.name)}
-                className={`px-4 py-1.5 rounded-full text-xs tracking-wider uppercase whitespace-nowrap transition ${
+                className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs tracking-wider uppercase whitespace-nowrap transition flex items-center justify-center cursor-pointer ${
                   activeBrandFilter === b.name ? 'bg-[#C5A880] text-black font-semibold' : 'bg-white/5 text-white/70 hover:bg-white/10'
                 }`}
               >
@@ -2655,7 +2662,7 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
           </div>
 
           <div
-            className="p-6 md:p-10 overflow-y-auto flex-1 space-y-6"
+            className="p-4 md:p-10 overflow-y-auto flex-1 space-y-6 pt-4"
             style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', transform: 'translate3d(0,0,0)' }}
           >
             {loading ? (
@@ -2667,7 +2674,7 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
                   <span className="text-[#C5A880] font-medium">{activeBrandFilter}</span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 md:gap-6">
                   {displayedProducts.map((product) => {
                     const img = product.images?.[0] || product.image;
                     return (
@@ -2677,23 +2684,25 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
                           onQuickView(product);
                           onClose();
                         }}
-                        className="group bg-[#161616] border border-white/10 rounded-2xl p-4 cursor-pointer transition-all hover:border-[#C5A880] hover:-translate-y-1 shadow-lg flex flex-col justify-between"
+                        className="group bg-[#161616] border border-white/10 rounded-2xl p-3.5 md:p-4 cursor-pointer transition-all hover:border-[#C5A880] hover:-translate-y-1 shadow-lg flex flex-col justify-between text-left"
                         style={{ transform: 'translate3d(0,0,0)', willChange: 'transform' }}
                       >
-                        <div className="aspect-[3/4] rounded-xl overflow-hidden mb-3 bg-[#161616] animate-pulse border border-white/10 relative">
-                          <img
-                            src={img}
-                            alt={product.title}
-                            loading="eager"
-                            fetchPriority="high"
-                            decoding="async"
-                            onLoad={(e) => e.target.parentElement.classList.remove('animate-pulse')}
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
+                        <div>
+                          <div className="aspect-[3/4] rounded-xl overflow-hidden mb-3 bg-[#161616] animate-pulse border border-white/10 relative">
+                            <img
+                              src={img}
+                              alt={product.title}
+                              loading="eager"
+                              fetchPriority="high"
+                              decoding="async"
+                              onLoad={(e) => e.target.parentElement.classList.remove('animate-pulse')}
+                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          </div>
+                          <h5 className="text-xs text-white font-light tracking-wide line-clamp-2 overflow-hidden text-ellipsis min-h-[32px] group-hover:text-[#C5A880] transition-colors mb-2">
+                            {product.title}
+                          </h5>
                         </div>
-                        <h5 className="text-xs text-white font-light tracking-wide truncate group-hover:text-[#C5A880] transition-colors mb-2">
-                          {product.title}
-                        </h5>
                         <div className="flex items-center justify-between pt-2 border-t border-white/5">
                           <span className="text-[10px] text-[#C5A880] tracking-wider uppercase">Quick View</span>
                           <span className="text-xs text-white font-semibold">{formatPrice(product.price)}</span>
@@ -2707,7 +2716,7 @@ const AllProductsModal = ({ isOpen, onClose, addToCart, onQuickView }) => {
                   <div className="text-center pt-8 pb-4">
                     <button
                       onClick={() => setVisibleCount(prev => prev + 16)}
-                      className="px-8 py-3.5 bg-white/10 hover:bg-[#C5A880] hover:text-black text-white text-xs font-semibold tracking-[0.2em] uppercase rounded-full transition shadow-lg border border-white/20"
+                      className="px-8 py-3.5 bg-white/10 hover:bg-[#C5A880] hover:text-black text-white text-xs font-semibold tracking-[0.2em] uppercase rounded-full transition shadow-lg border border-white/20 min-h-[44px]"
                     >
                       Load More Ties ({filteredProducts.length - visibleCount} remaining)
                     </button>
