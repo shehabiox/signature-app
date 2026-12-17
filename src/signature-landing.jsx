@@ -2901,9 +2901,36 @@ const VipTestimonialsSection = () => {
 
 const FloatingContactWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [hasActiveOverlay, setHasActiveOverlay] = useState(false);
+
+  useEffect(() => {
+    const checkOverlays = () => {
+      // Check if any modal, sheet, drawer, backdrop, cart, search, mobile menu, quick view, or cookie banner is present in DOM
+      const overlays = document.querySelectorAll(
+        '.fixed.inset-0, [role="dialog"], .backdrop-blur, .bg-black\\/90, .bg-black\\/95, .bg-black\\/85, .bg-black\\/80, #cookie-banner'
+      );
+      const isAnyOpen = Array.from(overlays).some(el => {
+        if (el.contains(document.getElementById('floating-contact-widget'))) return false;
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.05;
+      });
+      setHasActiveOverlay(isAnyOpen);
+    };
+
+    const observer = new MutationObserver(checkOverlays);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    const interval = setInterval(checkOverlays, 200);
+
+    return () => {
+      observer.disconnect();
+      clearInterval(interval);
+    };
+  }, []);
+
+  if (hasActiveOverlay) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div id="floating-contact-widget" className="fixed bottom-6 right-6 z-40 md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -2911,7 +2938,7 @@ const FloatingContactWidget = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
             transition={{ duration: 0.2 }}
-            className="absolute bottom-14 right-0 sm:bottom-16 w-[260px] sm:w-72 bg-[#111111] border border-[#C5A880]/50 rounded-xl p-4 sm:p-5 shadow-2xl backdrop-blur-md mb-2 text-left"
+            className="absolute bottom-16 right-0 w-[260px] bg-[#111111] border border-[#C5A880]/50 rounded-xl p-4 shadow-2xl backdrop-blur-md mb-2 text-left"
           >
             <div className="flex justify-between items-center mb-3 pb-2 border-b border-white/10">
               <h4 className="text-white text-xs uppercase tracking-[0.2em] font-medium" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
@@ -2926,42 +2953,14 @@ const FloatingContactWidget = () => {
                 href="https://wa.me/201130503073"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3 p-2.5 sm:p-3 bg-white/5 hover:bg-white/10 rounded-lg transition text-white text-xs tracking-wider group"
+                className="flex items-center gap-3 p-2.5 bg-white/5 hover:bg-white/10 rounded-lg transition text-white text-xs tracking-wider group"
               >
                 <span className="text-[#C5A880] flex items-center justify-center p-1.5 bg-white/5 rounded-md shrink-0">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  <Phone size={18} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[#C5A880] font-medium text-[10px] sm:text-[11px] uppercase truncate">WhatsApp</p>
-                  <p className="text-white/80 text-[11px] sm:text-xs truncate">+20 11 30503073</p>
-                </div>
-              </a>
-              <a
-                href="https://www.instagram.com/signature__elite?rpxt=YWZvMWs0ZDdtaHgw"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-3 p-2.5 sm:p-3 bg-white/5 hover:bg-white/10 rounded-lg transition text-white text-xs tracking-wider group"
-              >
-                <span className="text-[#C5A880] flex items-center justify-center p-1.5 bg-white/5 rounded-md shrink-0">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[#C5A880] font-medium text-[10px] sm:text-[11px] uppercase truncate">Instagram</p>
-                  <p className="text-white/80 text-[11px] sm:text-xs truncate">@signature__elite</p>
-                </div>
-              </a>
-              <a
-                href="https://www.facebook.com/people/Signature-Elite/61591325961585/"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-3 p-2.5 sm:p-3 bg-white/5 hover:bg-white/10 rounded-lg transition text-white text-xs tracking-wider group"
-              >
-                <span className="text-[#C5A880] flex items-center justify-center p-1.5 bg-white/5 rounded-md shrink-0">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[#C5A880] font-medium text-[10px] sm:text-[11px] uppercase truncate">Facebook</p>
-                  <p className="text-white/80 text-[11px] sm:text-xs truncate">Signature Elite</p>
+                  <p className="text-[#C5A880] font-medium text-[10px] uppercase truncate">WhatsApp</p>
+                  <p className="text-white/80 text-[11px] truncate">+20 11 30503073</p>
                 </div>
               </a>
             </div>
@@ -2973,9 +2972,10 @@ const FloatingContactWidget = () => {
         onClick={() => setIsOpen(!isOpen)}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        className="bg-[#C5A880] text-black px-4 sm:px-6 py-3 sm:py-3.5 rounded-full shadow-[0_0_30px_rgba(197,168,128,0.4)] flex items-center gap-2 font-semibold text-[11px] sm:text-xs tracking-[0.15em] sm:tracking-[0.2em] uppercase backdrop-blur-md"
+        aria-label="Contact Us"
+        className="w-12 h-12 rounded-full bg-[#C5A880] text-black shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all border border-black/25"
       >
-        <span>📞 Contact Us</span>
+        <Phone size={22} className="fill-black" />
       </motion.button>
     </div>
   );
